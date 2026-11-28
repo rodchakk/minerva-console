@@ -24,3 +24,15 @@ test("V3 unit overview and operational remain small; actions are separated",()=>
   assert.match(drawer,/CommunityUnitQuickActions/);
   assert.match(drawer,/UnitRelationshipsPanel/);
 });
+
+test("unit drawer has room for five tabs and compact connections omit the duplicated header",()=>{
+  const panel=read("features/entry/communities/UnitRelationshipsPanel.tsx");
+  const demo=read("features/entry/users/DirectoryReview.tsx");
+  const page=read("app/(console)/products/entry/users/page.tsx");
+  assert.match(drawer,/w-\[640px\]/);
+  assert.match(demo,/w-\[640px\]/);
+  assert.match(panel,/if \(compact\) return content/);
+  assert.match(panel,/\{!compact && <details/);
+  assert.match(page,/VERCEL_ENV === "preview"/);
+  assert.match(page,/href="\/products\/entry\/directory-review"/);
+});

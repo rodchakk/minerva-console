@@ -25,7 +25,8 @@ test("approved compact Unit connections appear after the operational overview", 
   const connections = workspace.indexOf('shrink-0 pb-3');
   assert.ok(heading >= 0 && heading < records && records < connections, "Operational overview and records must precede connections");
   assert.match(panel, /compact = false/);
-  assert.match(panel, /<details open=\{compact \|\| undefined\} aria-label="Unit connections"/);
+  assert.match(panel, /if \(compact\) return content/);
+  assert.match(panel, /<details aria-label="Unit connections"/);
   assert.doesNotMatch(section, /\bcompact\b/);
   assert.match(panel, /<summary className=/);
   assert.match(panel, /group-open:hidden/);

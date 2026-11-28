@@ -115,28 +115,8 @@ export function UnitRelationshipsPanel({
   }
 
 
-  return (
-    <details open={compact || undefined} aria-label="Unit connections" className="group shrink-0 overflow-hidden rounded-[9px] border border-white/10 bg-[#24202B] open:border-[#5E4B79]">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-4 py-3.5 text-white transition hover:bg-white/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B6A0FF] [&::-webkit-details-marker]:hidden">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#55436C] bg-[#382D4B] text-[#CBB8FF]">
-          <Link2 className="size-4" aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">Unit connections</span>
-          <span className="mt-0.5 block text-[11px] text-[#AEA3BB]">Optional administrative relationships · No impact on resident access</span>
-        </span>
-        <span className="flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-[#C5BACD]">
-          <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1.5">{links.length} linked {links.length === 1 ? "unit" : "units"}</span>
-          <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1.5">{responsibilities.length} responsible {responsibilities.length === 1 ? "person" : "people"}</span>
-        </span>
-        <span className="ml-1 text-xs font-semibold text-[#CBB8FF]">
-          <span className="group-open:hidden">Manage</span>
-          <span className="hidden group-open:inline">Close</span>
-        </span>
-        <ChevronDown className="size-4 text-[#BAADD0] transition-transform group-open:rotate-180" aria-hidden />
-      </summary>
-
-      <div className="space-y-4 border-t border-white/10 px-4 py-4">
+  const content = (
+      <div className={compact ? "space-y-4" : "space-y-4 border-t border-white/10 px-4 py-4"}>
         {feedback && (
           <div role={feedback.tone === "error" ? "alert" : "status"} className={feedback.tone === "success"
             ? "flex items-start gap-2 rounded-md border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2.5 text-emerald-100"
@@ -149,9 +129,9 @@ export function UnitRelationshipsPanel({
             <button type="button" aria-label="Dismiss message" onClick={() => setFeedback(null)} className="shrink-0 text-current/70 hover:text-current"><X className="size-4" aria-hidden /></button>
           </div>
         )}
-        <p className="text-xs leading-5 text-[#AAA0B4]">Linked units remain independent. A responsible contact applies to this unit only and is not automatically assigned to linked units.</p>
+        {!compact && <p className="text-xs leading-5 text-[#AAA0B4]">Linked units remain independent. A responsible contact applies to this unit only and is not automatically assigned to linked units.</p>}
         <div className={compact ? "grid gap-5" : "grid gap-5 lg:grid-cols-2"}>
-          <section className="min-w-0 space-y-2" aria-labelledby="unit-links-heading">
+          <section className={compact ? "min-w-0 space-y-2 rounded-lg border border-white/10 bg-[#24202B] p-4" : "min-w-0 space-y-2"} aria-labelledby="unit-links-heading">
             <div>
               <h3 id="unit-links-heading" className="text-sm font-semibold text-white">Related units <span className="font-normal text-[#A9A0B5]">· {links.length}</span></h3>
               <p className="mt-1 text-xs text-[#9F95AC]">Units connected to {unitLabel}</p>
@@ -196,7 +176,7 @@ export function UnitRelationshipsPanel({
             <p className="text-[11px] text-[#8F859B]">This unit and existing links are excluded from the selector.</p>
           </section>
 
-          <section className={compact ? "min-w-0 space-y-2 border-t border-white/10 pt-4" : "min-w-0 space-y-2 border-t border-white/10 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0"} aria-labelledby="responsible-people-heading">
+          <section className={compact ? "min-w-0 space-y-2 rounded-lg border border-white/10 bg-[#24202B] p-4" : "min-w-0 space-y-2 border-t border-white/10 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0"} aria-labelledby="responsible-people-heading">
             <div>
               <h3 id="responsible-people-heading" className="text-sm font-semibold text-white">Responsible contacts <span className="font-normal text-[#A9A0B5]">· {responsibilities.length}</span></h3>
               <p className="mt-1 text-xs text-[#9F95AC]">People responsible for this unit only</p>
@@ -249,7 +229,7 @@ export function UnitRelationshipsPanel({
           </section>
         </div>
         {selectorError && <p role="alert" className="text-xs text-amber-200">Some options could not be loaded. Existing connections are still shown.</p>}
-        <details className="border-t border-white/10 pt-3">
+        {!compact && <details className="border-t border-white/10 pt-3">
           <summary className="flex cursor-pointer items-center gap-2 text-xs text-[#A99CB9] hover:text-white"><Settings2 className="size-3.5" aria-hidden />Edit unit label (advanced)</summary>
           <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(event) => {
             event.preventDefault();
@@ -260,8 +240,32 @@ export function UnitRelationshipsPanel({
             <button type="submit" disabled={pending} className={secondaryStyle}><Pencil className="size-3.5" aria-hidden />Save label</button>
           </form>
           <p className="mt-2 text-[11px] text-[#94899D]">Renaming does not change unit identity and may be blocked by pending activations or duplicate labels.</p>
-        </details>
+        </details>}
       </div>
+  );
+  if (compact) return content;
+  return (
+    <details aria-label="Unit connections" className="group shrink-0 overflow-hidden rounded-[9px] border border-white/10 bg-[#24202B] open:border-[#5E4B79]">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-4 py-3.5 text-white transition hover:bg-white/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B6A0FF] [&::-webkit-details-marker]:hidden">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#55436C] bg-[#382D4B] text-[#CBB8FF]">
+          <Link2 className="size-4" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">Unit connections</span>
+          <span className="mt-0.5 block text-[11px] text-[#AEA3BB]">Optional administrative relationships · No impact on resident access</span>
+        </span>
+        <span className="flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-[#C5BACD]">
+          <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1.5">{links.length} linked {links.length === 1 ? "unit" : "units"}</span>
+          <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1.5">{responsibilities.length} responsible {responsibilities.length === 1 ? "person" : "people"}</span>
+        </span>
+        <span className="ml-1 text-xs font-semibold text-[#CBB8FF]">
+          <span className="group-open:hidden">Manage</span>
+          <span className="hidden group-open:inline">Close</span>
+        </span>
+        <ChevronDown className="size-4 text-[#BAADD0] transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+
+      {content}
     </details>
   );
 }

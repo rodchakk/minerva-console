@@ -45,7 +45,7 @@ export function GlobalUnitDrawer({ target, close, openUnit, openUser, navigation
   const links = rel?.enabled ? rel.links : [];
   const people = rel?.enabled ? rel.responsibilities : [];
   const lastAccess = unit?.lastAccess === "Not available" ? "No access recorded" : unit?.lastAccess;
-  return <aside className="fixed bottom-5 right-5 top-[76px] z-50 flex w-[440px] flex-col overflow-hidden rounded-[10px] border border-[#141119] bg-[#292431] shadow-[0_24px_70px_rgba(0,0,0,0.45)] max-xl:inset-x-0 max-xl:bottom-0 max-xl:top-[54px] max-xl:w-auto max-xl:rounded-none" aria-label="Unit management">
+  return <aside className="fixed bottom-5 right-5 top-[76px] z-50 flex w-[640px] flex-col overflow-hidden rounded-[10px] border border-[#141119] bg-[#292431] shadow-[0_24px_70px_rgba(0,0,0,0.45)] max-xl:inset-x-0 max-xl:bottom-0 max-xl:top-[54px] max-xl:w-auto max-xl:rounded-none" aria-label="Unit management">
     <div className="shrink-0 border-b border-[#141119] bg-[#292431] p-4">
       <div className="flex justify-between gap-3">
         <div className="min-w-0">
