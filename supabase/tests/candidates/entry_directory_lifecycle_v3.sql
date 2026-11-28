@@ -229,3 +229,99 @@ begin
 end $$;
 revoke all on function public.entry_directory_delete_user_v3(uuid,uuid,text) from public,anon,authenticated,service_role;
 grant execute on function public.entry_directory_delete_user_v3(uuid,uuid,text) to authenticated;
+
+-- TRANSFER CORE CANDIDATE. No public mutation RPC until the full Auth,
+-- PostgREST, Storage, Realtime and mobile authorization gate is certified.
+create table entry_lifecycle_private.transfer_origins(
+  user_id uuid not null, community_id uuid not null,
+  destination_community_id uuid not null, transferred_at timestamptz not null default clock_timestamp(),
+  primary key(user_id,community_id)
+);
+revoke all on entry_lifecycle_private.transfer_origins from public,anon,authenticated,service_role;
+alter table entry_lifecycle_private.transfer_origins enable row level security;
+
+-- A previously transferred subject requires a currently existing Auth session.
+-- This predicate is intentionally not wired into production policies here.
+create or replace function public.entry_directory_session_valid_v3()
+returns boolean language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
+  select not exists(select 1 from entry_lifecycle_private.transfer_origins t where t.user_id=auth.uid())
+    or exists(select 1 from auth.sessions s where s.user_id=auth.uid() and s.id::text=auth.jwt()->>'session_id')
+$$;
+revoke all on function public.entry_directory_session_valid_v3() from public,anon,authenticated,service_role;
+grant execute on function public.entry_directory_session_valid_v3() to authenticated;
+
+create or replace function entry_lifecycle_private.protect_archived_origin()
+returns trigger language plpgsql security definer set search_path=pg_catalog,public,pg_temp as $$
+begin
+  if tg_op='DELETE' then
+    if exists(select 1 from entry_lifecycle_private.transfer_origins t where t.user_id=old.user_id and t.community_id=old.community_id) then
+      raise exception 'Transferred origin record must be retained' using errcode='55000';
+    end if;
+    return old;
+  end if;
+  if exists(select 1 from entry_lifecycle_private.transfer_origins t where t.user_id=new.user_id and t.community_id=new.community_id) and new.is_active is true then
+    raise exception 'Transferred origin membership cannot be reactivated' using errcode='55000';
+  end if;
+  return new;
+end $$;
+revoke all on function entry_lifecycle_private.protect_archived_origin() from public,anon,authenticated,service_role;
+
+create or replace function entry_lifecycle_private.transfer_resident(p_origin uuid,p_destination uuid,p_house_id uuid,p_user_id uuid,p_confirmation text)
+returns boolean language plpgsql security invoker set search_path=pg_catalog,public,pg_temp as $$
+declare actor uuid; origin_membership uuid; origin_house uuid; affected integer;
+begin
+  actor:=entry_lifecycle_private.require_actor();
+  if p_confirmation is distinct from 'TRANSFER' then raise exception 'Confirmation required' using errcode='22023'; end if;
+  if p_origin is null or p_destination is null or p_origin=p_destination or p_user_id is null or p_user_id=actor then
+    raise exception 'Invalid transfer' using errcode='22023';
+  end if;
+  if current_setting('transaction_isolation')<>'read committed' then raise exception 'Read committed required' using errcode='25001'; end if;
+  perform entry_lifecycle_private.lock_reference_tables();
+  perform 1 from auth.users where id=p_user_id for update;
+  if not found then raise exception 'Account unavailable' using errcode='55000'; end if;
+  select cm.id into origin_membership from public.community_members cm where cm.user_id=p_user_id and cm.community_id=p_origin and cm.role::text='RESIDENT' and cm.is_active=true;
+  if not found or (select count(*) from public.community_members where user_id=p_user_id and is_active=true)<>1 then
+    raise exception 'Only a resident with one active origin membership can transfer' using errcode='55000';
+  end if;
+  if exists(select 1 from public.superadmin_users where user_id=p_user_id) or exists(select 1 from public.console_members where user_id=p_user_id) then raise exception 'Privileged account cannot transfer' using errcode='55000'; end if;
+  select house_id into origin_house from public.profiles where user_id=p_user_id and community_id=p_origin and role::text='RESIDENT' and is_active=true;
+  if not found then raise exception 'Origin profile unavailable' using errcode='55000'; end if;
+  if not exists(select 1 from public.communities where id=p_destination and is_active=true) or not exists(select 1 from public.houses where id=p_house_id and community_id=p_destination and is_active=true) then
+    raise exception 'Destination unit or community unavailable' using errcode='55000';
+  end if;
+  -- Returning to a previously used community is a distinct future workflow.
+  if exists(select 1 from public.community_members where user_id=p_user_id and community_id=p_destination) then raise exception 'Destination already has membership history' using errcode='55000'; end if;
+  if exists(select 1 from public.entry_unit_responsibilities where user_id=p_user_id and ended_at is null) then raise exception 'End active unit responsibilities before transfer' using errcode='55000'; end if;
+  if exists(select 1 from public.visit_passes where community_id=p_origin and created_by=p_user_id and status::text='CHECKED_IN') or
+     exists(select 1 from public.visit_group_members m join public.visit_groups g on g.id=m.visit_group_id where g.community_id=p_origin and g.created_by=p_user_id and m.checked_in_at is not null and m.checked_out_at is null) then
+    raise exception 'Finish visits currently inside before transfer' using errcode='55000';
+  end if;
+  if exists(select 1 from public.facility_reservations where community_id=p_origin and resident_user_id=p_user_id and status in ('PENDING','APPROVED') and end_at>now()) then
+    raise exception 'Resolve pending or upcoming reservations before transfer' using errcode='55000';
+  end if;
+  if exists(select 1 from public.resident_activation_queue where activated_user_id=p_user_id and status in ('pending','invited','pin_generated','failed')) then raise exception 'Resolve pending activation before transfer' using errcode='55000'; end if;
+
+  -- Origin operational records are retained under their original IDs and
+  -- community. Cancel only outstanding access rights, not history.
+  update public.visit_passes set status='INVALIDATED',cancelled_at=now(),cancelled_by=actor where community_id=p_origin and created_by=p_user_id and status::text in ('ACTIVE','SCHEDULED');
+  update public.visit_groups set is_active=false,cancelled_at=coalesce(cancelled_at,now()),cancelled_by=coalesce(cancelled_by,actor),updated_at=now() where community_id=p_origin and created_by=p_user_id and is_active=true and status<>'CLOSED';
+  update public.authorized_frequent_visitors set is_active=false,revoked_at=coalesce(revoked_at,now()),revoked_by=coalesce(revoked_by,actor),updated_at=now() where community_id=p_origin and created_by=p_user_id and is_active=true;
+  update public.user_push_tokens set is_active=false,updated_at=now() where user_id=p_user_id and community_id=p_origin and is_active=true;
+  update public.entry_web_push_subscriptions set is_active=false,deactivated_at=now(),updated_at=now() where user_id=p_user_id and is_active=true;
+  update public.house_residents set is_active=false,deactivated_by_community=false,updated_at=now() where user_id=p_user_id and community_id=p_origin;
+  update public.community_members set is_active=false,deactivated_by_community=false,updated_at=now() where id=origin_membership;
+  insert into entry_lifecycle_private.transfer_origins(user_id,community_id,destination_community_id) values(p_user_id,p_origin,p_destination);
+  update public.profiles set community_id=p_destination,house_id=p_house_id,is_active=true,deactivated_by_unit=false,deactivated_by_community=false where user_id=p_user_id and community_id=p_origin;
+  get diagnostics affected=row_count;
+  if affected<>1 then raise exception 'Profile transfer failed' using errcode='55000'; end if;
+  insert into public.community_members(community_id,user_id,role,is_active) values(p_destination,p_user_id,'RESIDENT',true);
+  insert into public.house_residents(community_id,house_id,user_id,is_primary,is_primary_contact,is_active) values(p_destination,p_house_id,p_user_id,true,false,true);
+  delete from auth.sessions where user_id=p_user_id;
+  insert into public.superadmin_audit_log(actor_user_id,action,target_type,target_id,metadata)
+  values(actor,'entry.directory.resident.transfer','user',p_user_id,jsonb_build_object('origin_community_id',p_origin,'origin_house_id',origin_house,'origin_membership_id',origin_membership,'destination_community_id',p_destination,'destination_house_id',p_house_id));
+  return true;
+end $$;
+revoke all on function entry_lifecycle_private.transfer_resident(uuid,uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
+
+-- Install archived-origin protections only in the fixture/rehearsal. They do
+-- not replace tenant RLS or the required cross-surface old-session guard.

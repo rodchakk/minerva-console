@@ -90,3 +90,58 @@ do $$ begin
  if not exists(select 1 from public.lifecycle_test_guard_history where guard_id='00000000-0000-0000-0000-000000000012') then raise exception 'operational history lost'; end if;
 end $$;
 select 'entry-directory-lifecycle-v3 account fixture PASS';
+
+-- Minimal transfer fixture: SQL data transition and session predicate,
+-- explicitly NOT a real Auth/PostgREST/Storage/Realtime certification.
+alter table public.communities add column is_active boolean not null default true;
+alter table public.houses add column is_active boolean not null default true;
+alter table public.community_members add column deactivated_by_community boolean not null default false,add column updated_at timestamptz not null default now();
+alter table public.profiles add column deactivated_by_unit boolean not null default false,add column deactivated_by_community boolean not null default false;
+alter table public.resident_activation_queue add column activated_user_id uuid;
+create table public.console_members(user_id uuid primary key);
+create table public.house_residents(id uuid primary key default gen_random_uuid(),community_id uuid not null,house_id uuid not null,user_id uuid not null,is_primary boolean not null,is_primary_contact boolean not null,is_active boolean not null,deactivated_by_community boolean not null default false,updated_at timestamptz not null default now());
+create table public.visit_passes(id uuid primary key default gen_random_uuid(),community_id uuid not null,house_id uuid not null,created_by uuid not null,status text not null,cancelled_at timestamptz,cancelled_by uuid);
+create table public.visit_groups(id uuid primary key default gen_random_uuid(),community_id uuid not null,created_by uuid not null,is_active boolean not null,status text,cancelled_at timestamptz,cancelled_by uuid,updated_at timestamptz default now());
+create table public.visit_group_members(id uuid primary key default gen_random_uuid(),visit_group_id uuid,checked_in_at timestamptz,checked_out_at timestamptz);
+create table public.authorized_frequent_visitors(id uuid primary key default gen_random_uuid(),community_id uuid,created_by uuid,is_active boolean,revoked_at timestamptz,revoked_by uuid,updated_at timestamptz);
+create table public.user_push_tokens(id uuid primary key default gen_random_uuid(),user_id uuid,community_id uuid,is_active boolean,updated_at timestamptz);
+create table public.entry_web_push_subscriptions(id uuid primary key default gen_random_uuid(),user_id uuid,is_active boolean,deactivated_at timestamptz,updated_at timestamptz);
+create table public.facility_reservations(id uuid primary key default gen_random_uuid(),community_id uuid,resident_user_id uuid,status text,end_at timestamptz);
+create table public.lifecycle_test_debts(id uuid primary key default gen_random_uuid(),community_id uuid,community_member_id uuid references public.community_members(id),balance numeric);
+create trigger lifecycle_protect_membership before insert or update or delete on public.community_members for each row execute function entry_lifecycle_private.protect_archived_origin();
+create trigger lifecycle_protect_assignment before insert or update or delete on public.house_residents for each row execute function entry_lifecycle_private.protect_archived_origin();
+create trigger lifecycle_protect_profile before insert or update or delete on public.profiles for each row execute function entry_lifecycle_private.protect_archived_origin();
+insert into auth.users(id) values ('00000000-0000-0000-0000-000000000021');
+insert into public.profiles(user_id,community_id,house_id,role,is_active,full_name) values ('00000000-0000-0000-0000-000000000021','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000012','RESIDENT',true,'Synthetic Transfer');
+insert into public.community_members(community_id,user_id,role,is_active) values('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000021','RESIDENT',true);
+insert into public.house_residents(community_id,house_id,user_id,is_primary,is_primary_contact,is_active) values('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000021',true,true,true);
+insert into public.lifecycle_test_debts(community_id,community_member_id,balance) select community_id,id,100 from public.community_members where user_id='00000000-0000-0000-0000-000000000021';
+insert into public.visit_passes(community_id,house_id,created_by,status) values
+('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000021','CLOSED'),
+('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000021','ACTIVE');
+insert into auth.sessions(id,user_id) values('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000021');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$ declare a uuid:='10000000-0000-0000-0000-000000000001'; b uuid:='10000000-0000-0000-0000-000000000002'; u uuid:='00000000-0000-0000-0000-000000000021';
+begin
+ if has_function_privilege('authenticated','entry_lifecycle_private.transfer_resident(uuid,uuid,uuid,uuid,text)','EXECUTE') then raise exception 'uncertified transfer is public'; end if;
+ begin perform entry_lifecycle_private.transfer_resident(a,b,'20000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000012','TRANSFER'); raise exception 'guard transferred'; exception when sqlstate '55000' then null; end;
+ begin perform entry_lifecycle_private.transfer_resident(a,b,'20000000-0000-0000-0000-000000000012',u,'TRANSFER'); raise exception 'wrong unit transferred'; exception when sqlstate '55000' then null; end;
+ if not entry_lifecycle_private.transfer_resident(a,b,'20000000-0000-0000-0000-000000000004',u,'TRANSFER') then raise exception 'transfer failed'; end if;
+ if not exists(select 1 from public.community_members where user_id=u and community_id=a and is_active=false) or not exists(select 1 from public.community_members where user_id=u and community_id=b and is_active=true) then raise exception 'membership mismatch'; end if;
+ if not exists(select 1 from public.lifecycle_test_debts where community_id=a and balance=100) then raise exception 'debt lost or moved'; end if;
+ if not exists(select 1 from public.visit_passes where created_by=u and community_id=a and status='CLOSED') or not exists(select 1 from public.visit_passes where created_by=u and community_id=a and status='INVALIDATED') then raise exception 'pass history incorrect'; end if;
+ if exists(select 1 from auth.sessions where user_id=u) then raise exception 'session not removed'; end if;
+ if not exists(select 1 from auth.users where id=u) then raise exception 'Auth identity lost'; end if;
+ begin update public.community_members set is_active=true where user_id=u and community_id=a; raise exception 'origin reactivated'; exception when sqlstate '55000' then null; end;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000021',false);
+select set_config('request.jwt.claims','{"session_id":"30000000-0000-0000-0000-000000000001"}',false);
+set role authenticated;
+do $$ begin if public.entry_directory_session_valid_v3() then raise exception 'old session accepted'; end if; end $$;
+reset role;
+insert into auth.sessions(id,user_id) values('30000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000021');
+select set_config('request.jwt.claims','{"session_id":"30000000-0000-0000-0000-000000000002"}',false);
+set role authenticated;
+do $$ begin if not public.entry_directory_session_valid_v3() then raise exception 'new session rejected'; end if; end $$;
+reset role;
+select 'entry-directory-lifecycle-v3 transfer core fixture PASS';
