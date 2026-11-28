@@ -6,9 +6,17 @@ import { EntryDrawerSection } from "@/features/entry/components/EntryDrawerTabs"
 import { deleteDirectoryEntityAction,getDirectoryCapabilitiesAction,getTransferCommunitiesAction,getTransferUnitsAction,transferDirectoryResidentAction,type DirectoryCapabilities,type DestinationCommunity,type DestinationUnit } from "./directoryLifecycleActions";
 
 type Target={communityId:string;id:string;label:string;communityName:string};
+export type CriticalActionAdapter = {
+  capabilities: typeof getDirectoryCapabilitiesAction;
+  deleteEntity: typeof deleteDirectoryEntityAction;
+  communities: typeof getTransferCommunitiesAction;
+  units: typeof getTransferUnitsAction;
+  transfer: typeof transferDirectoryResidentAction;
+};
+const realAdapter:CriticalActionAdapter={capabilities:getDirectoryCapabilitiesAction,deleteEntity:deleteDirectoryEntityAction,communities:getTransferCommunitiesAction,units:getTransferUnitsAction,transfer:transferDirectoryResidentAction};
 const field="h-10 w-full rounded-md border border-[#141119] bg-[#201C27] px-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#7553FF]";
 
-export function DirectoryCriticalActions({kind,target,onChanged,caps:initialCaps}:{kind:"unit"|"account";target:Target;onChanged:()=>void;caps?:DirectoryCapabilities}) {
+export function DirectoryCriticalActions({kind,target,onChanged,caps:initialCaps,adapter=realAdapter}:{kind:"unit"|"account";target:Target;onChanged:()=>void;caps?:DirectoryCapabilities;adapter?:CriticalActionAdapter}) {
   const [capabilities,setCapabilities]=useState<DirectoryCapabilities|null>(initialCaps??null);
   const [mode,setMode]=useState<"delete"|"transfer"|null>(null);
   const [confirmation,setConfirmation]=useState("");
@@ -22,9 +30,9 @@ export function DirectoryCriticalActions({kind,target,onChanged,caps:initialCaps
   useEffect(()=>{
     if(initialCaps) return;
     let live=true;
-    getDirectoryCapabilitiesAction(kind,{communityId:target.communityId,id:target.id}).then(c=>{if(live)setCapabilities(c);}).catch(()=>{if(live)setCapabilities({deleteEligible:false,transferEligible:false});});
+    adapter.capabilities(kind,{communityId:target.communityId,id:target.id}).then(c=>{if(live)setCapabilities(c);}).catch(()=>{if(live)setCapabilities({deleteEligible:false,transferEligible:false});});
     return ()=>{live=false;};
-  },[initialCaps,kind,target.communityId,target.id]);
+  },[initialCaps,kind,target.communityId,target.id,adapter]);
   const caps=capabilities;
   if(!caps || (!caps.deleteEligible && !caps.transferEligible))return null;
   function openDelete(){
@@ -32,21 +40,22 @@ export function DirectoryCriticalActions({kind,target,onChanged,caps:initialCaps
   }
   function openTransfer(){
     setError("");setConfirmation("");setMode("transfer");setDestination("");setHouse("");setSearch("");setUnits([]);
-    startTransition(async()=>{try{setCommunities(await getTransferCommunitiesAction(target));}catch{setError("Unable to load communities.");}});
+    startTransition(async()=>{try{setCommunities(await adapter.communities(target));}catch{setError("Unable to load communities.");}});
   }
   function loadUnits(id:string,term:string){
     setHouse("");setUnits([]);
     if(!id)return;
-    startTransition(async()=>{try{setUnits(await getTransferUnitsAction(target,id,term));}catch{setError("Unable to load units.");}});
+    startTransition(async()=>{try{setUnits(await adapter.units(target,id,term));}catch{setError("Unable to load units.");}});
   }
   function confirm(){
     setError("");
     startTransition(async()=>{
       try{
-        const result=mode==="delete"?await deleteDirectoryEntityAction(kind,target,confirmation):await transferDirectoryResidentAction(target,destination,house,confirmation);
+        const result=mode==="delete"?await adapter.deleteEntity(kind,target,confirmation):await adapter.transfer(target,destination,house,confirmation);
         if(result.success){onChanged();return;}
         setError(result.error??"Operation not completed.");
-        const next=await getDirectoryCapabilitiesAction(kind,target);
+        const next=await adapter.capabilities(kind,target);
+        setMode(null);
         setCapabilities(next);
       }catch{setError("The result could not be confirmed. Refresh before retrying.");}
     });

@@ -49,7 +49,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: ENTRY relationships UI and scoped search regressions
-        run: node --test tests/entry-unit-relationships-ui.test.mjs tests/entry-global-unit-search-v3.test.mjs tests/entry-directory-lifecycle-v3.test.mjs
+        run: node --test tests/entry-unit-relationships-ui.test.mjs tests/entry-global-unit-search-v3.test.mjs tests/entry-directory-lifecycle-v3.test.mjs tests/entry-directory-review-boundary.test.mjs
 
   entry-facilities-contract-tests:
     name: ENTRY Facilities module toggle regressions
