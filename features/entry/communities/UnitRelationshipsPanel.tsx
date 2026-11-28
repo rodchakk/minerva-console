@@ -219,12 +219,13 @@ export function UnitRelationshipsPanel({
                 if (target) run({ action: "assign_responsible", communityId, unitId, userId: target.id }, shortLabel(target.label) + " is now a responsible contact for " + unitLabel + ".");
               }}>+ Assign</button>
             </div>
-            {!personSearch && (personPage > 0 || hasMorePeople) && <div className="flex items-center gap-2 text-xs text-[#9F95AC]">
+            {!compact && !personSearch && (personPage > 0 || hasMorePeople) && <div className="flex items-center gap-2 text-xs text-[#9F95AC]">
               <button type="button" disabled={pending || personPage === 0} className={secondaryStyle} onClick={() => loadPeoplePage(personPage - 1)}>Previous</button>
               <span>Page {personPage + 1}</span>
               <button type="button" disabled={pending || !hasMorePeople} className={secondaryStyle} onClick={() => loadPeoplePage(personPage + 1)}>Next</button>
             </div>}
             {searchedPeople && !availablePeople.length && <p className="text-xs text-[#AAA0B4]">No available community members match your search.</p>}
+            {compact && hasMorePeople && <p className="text-[11px] text-[#8F859B]">Search by name or email to find more members.</p>}
             <p className="text-[11px] text-[#8F859B]">Responsibility is per unit and never inherited automatically.</p>
           </section>
         </div>

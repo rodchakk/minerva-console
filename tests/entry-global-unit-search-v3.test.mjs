@@ -36,3 +36,12 @@ test("unit drawer has room for five tabs and compact connections omit the duplic
   assert.match(page,/VERCEL_ENV === "preview"/);
   assert.match(page,/href="\/products\/entry\/directory-review"/);
 });
+
+test("Global Search responsible contact picker uses search without page navigation",()=>{
+  const panel=read("features/entry/communities/UnitRelationshipsPanel.tsx");
+  assert.match(panel,/\{!compact && !personSearch && \(personPage > 0 \|\| hasMorePeople\)/);
+  assert.match(panel,/compact && hasMorePeople/);
+  assert.match(panel,/searchCommunityMemberOptions\(communityId, personSearch, 0\)/);
+  assert.match(panel,/action: "assign_responsible"/);
+  assert.match(panel,/action: "remove_responsible"/);
+});
