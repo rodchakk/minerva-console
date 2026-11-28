@@ -12,7 +12,7 @@ const baseline=JSON.parse(readFileSync(new URL("../supabase/tests/candidates/ent
 const query=readFileSync(new URL("../supabase/tests/candidates/entry_directory_schema_fingerprint.sql",import.meta.url),"utf8");
 const psql=(q)=>execFileSync("psql",["-XAt","-F","\t","-v","ON_ERROR_STOP=1"],{input:q,encoding:"utf8",env:{...process.env,PGOPTIONS:"-c default_transaction_read_only=on -c search_path=public,extensions"},stdio:["pipe","pipe","inherit"]}).trim();
 assert.equal(psql("select current_setting('server_version_num')::int / 10000;"),"17","PostgreSQL 17 required.");
-const actual=psql(query).split("\n").map(line=>{const [kind,count,fingerprint]=line.split("\t");return {kind,count:Number(count),fingerprint};});
+const actual=psql(query).split(/\r?\n/).map(line=>{const [kind,count,fingerprint]=line.split("\t");return {kind,count:Number(count),fingerprint};});
 const expected=baseline.fingerprints;
 const mismatches=expected.filter(e=>!actual.some(a=>a.kind===e.kind&&a.count===e.count&&a.fingerprint===e.fingerprint));
 const extra=actual.filter(a=>!expected.some(e=>e.kind===a.kind));
