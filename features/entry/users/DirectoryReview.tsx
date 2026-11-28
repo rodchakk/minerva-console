@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Search, Home, UserRound, ChevronRight, X, RotateCcw } from "lucide-react";
 import { EntryDrawerTabs, EntryDrawerSection, EntryDrawerField } from "@/features/entry/components/EntryDrawerTabs";
 import { entryButtonClass } from "@/components/ui/entryButtonStyles";

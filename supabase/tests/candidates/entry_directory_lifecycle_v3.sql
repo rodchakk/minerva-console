@@ -246,8 +246,13 @@ alter table entry_lifecycle_private.transfer_origins enable row level security;
 -- This predicate is intentionally not wired into production policies here.
 create or replace function public.entry_directory_session_valid_v3()
 returns boolean language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
-  select not exists(select 1 from entry_lifecycle_private.transfer_origins t where t.user_id=auth.uid())
-    or exists(select 1 from auth.sessions s where s.user_id=auth.uid() and s.id::text=auth.jwt()->>'session_id')
+  select auth.uid() is null or (
+    exists(select 1 from auth.users u where u.id=auth.uid())
+    and (
+      not exists(select 1 from entry_lifecycle_private.transfer_origins t where t.user_id=auth.uid())
+      or exists(select 1 from auth.sessions s where s.user_id=auth.uid() and s.id::text=auth.jwt()->>'session_id')
+    )
+  )
 $$;
 revoke all on function public.entry_directory_session_valid_v3() from public,anon,authenticated,service_role;
 grant execute on function public.entry_directory_session_valid_v3() to authenticated;
