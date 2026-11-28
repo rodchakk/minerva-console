@@ -1,5 +1,6 @@
 \set ON_ERROR_STOP on
 -- Runs after the existing relationships fixture; never on production.
+create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade);
 \ir /tmp/entry-directory-lifecycle-v3.sql
 create table public.lifecycle_test_non_fk_history(id uuid primary key default gen_random_uuid(), unknown_unit_reference uuid);
 create table public.lifecycle_test_destination(id uuid primary key default gen_random_uuid(), linked_house_id uuid references public.houses(id) on delete set null);
@@ -48,7 +49,6 @@ select 'entry-directory-lifecycle-v3 unit fixture PASS';
 -- Minimal test doubles for the real account schema: this is SQL-only, not
 -- a GoTrue integration claim.
 alter table public.community_members add column role text not null default 'RESIDENT', add column is_active boolean not null default true;
-create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade);
 create table public.profiles(user_id uuid primary key references auth.users(id) on delete cascade,community_id uuid not null references public.communities(id),house_id uuid references public.houses(id),role text not null,is_active boolean not null,full_name text not null,created_at timestamptz not null default now());
 create table public.community_messages(id uuid primary key default gen_random_uuid(),community_id uuid not null references public.communities(id),source_type text,author_label text,title text,body text,author_user_id uuid references auth.users(id) on delete set null,created_by uuid references auth.users(id) on delete set null,target_user_id uuid references auth.users(id) on delete set null,updated_by uuid,deleted_by uuid,deleted_at timestamptz,image_path text,image_url text,created_at timestamptz,published_at timestamptz,expires_at timestamptz);
 create table public.community_admin_activity_log(id uuid primary key default gen_random_uuid(),community_id uuid not null,actor_user_id uuid references auth.users(id),action_type text,target_type text,target_id uuid,created_at timestamptz not null default now());
