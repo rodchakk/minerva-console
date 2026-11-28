@@ -46,10 +46,11 @@ sql(ddl);
 sql(read("./candidates/entry_directory_lifecycle_v3.sql"));
 sql(read("./candidates/entry_directory_lifecycle_lab_adapter.sql"));
 sql(`
+create table public.emergency_alerts(id uuid primary key default gen_random_uuid(),community_id uuid not null,created_by uuid not null);
 grant usage on schema public to authenticated;
-grant select on public.community_members,public.house_residents,public.visit_passes,public.visit_groups,public.visit_group_members,public.authorized_frequent_visitors,public.facility_reservations,public.user_push_tokens to authenticated;
+grant select on public.community_members,public.house_residents,public.visit_passes,public.visit_groups,public.visit_group_members,public.authorized_frequent_visitors,public.facility_reservations,public.user_push_tokens,public.emergency_alerts,public.community_messages to authenticated;
 do $$ declare t text; begin
- foreach t in array array['community_members','house_residents','visit_passes','visit_groups','visit_group_members','authorized_frequent_visitors','facility_reservations','user_push_tokens'] loop
+ foreach t in array array['community_members','house_residents','visit_passes','visit_groups','visit_group_members','authorized_frequent_visitors','facility_reservations','user_push_tokens','emergency_alerts','community_messages'] loop
    execute format('alter table public.%I enable row level security',t);
    -- Intentionally permissive fixture baseline to test the restrictive gate.
    execute format('create policy synthetic_read on public.%I for select to authenticated using (true)',t);
@@ -75,6 +76,7 @@ insert into public.profiles(user_id,community_id,house_id,role,is_active,full_na
 insert into public.house_residents(community_id,house_id,user_id,is_primary,is_primary_contact,is_active) values('${origin}','${houseA}','${resident.id}',true,true,true);
 insert into public.lifecycle_test_debts(community_id,community_member_id,balance) select community_id,id,500 from public.community_members where user_id='${resident.id}';
 insert into public.visit_passes(community_id,house_id,created_by,status) values('${origin}','${houseA}','${resident.id}','CLOSED'),('${origin}','${houseA}','${resident.id}','ACTIVE');
+insert into public.emergency_alerts(community_id,created_by) values('${origin}','${resident.id}');
 insert into public.lifecycle_test_guard_history(guard_id) values('${historical.id}');
 insert into public.community_messages(community_id,source_type,author_label,title,body,author_user_id,created_by,target_user_id,created_at,published_at,expires_at)
 select community_id,'community','ENTRY','Bienvenido(a) a ENTRY',entry_lifecycle_private.welcome_body(full_name),user_id,user_id,user_id,created_at,created_at,created_at+interval '365 days' from public.profiles where user_id='${unused.id}';
@@ -86,6 +88,7 @@ const adminLogin=await signIn(admin),oldResident=await signIn(resident),oldUnuse
 await eventually(async()=> (await rpc("entry_directory_transfer_eligible_lab_v3",adminLogin.token,{p_community_id:origin,p_user_id:resident.id})).status===200,"RPC not available");
 const before=result(await request("/rest/v1/visit_passes?select=id,community_id",oldResident.token),"origin visits before transfer");
 assert.equal(before.filter(x=>x.community_id===origin).length,2);
+assert.equal(result(await request("/rest/v1/emergency_alerts?select=id",oldResident.token),"origin alerts before transfer").length,1);
 const upload=await request("/storage/v1/object/lifecycle-lab/sample.txt",config.SERVICE_ROLE_KEY,"synthetic storage sample","POST","text/plain");
 assert.ok([200,201].includes(upload.status),"create private synthetic storage object");
 const path="/storage/v1/object/authenticated/lifecycle-lab/sample.txt";
@@ -115,6 +118,8 @@ assert.equal(result(await rpc("entry_directory_session_valid_v3",newResident.tok
 const own=result(await request("/rest/v1/community_members?select=user_id,community_id,is_active&user_id=eq."+resident.id,newResident.token),"fresh membership read");
 assert.deepEqual(own.map(x=>x.community_id),[destination]);
 assert.equal(result(await request("/rest/v1/visit_passes?select=id&community_id=eq."+origin,newResident.token),"fresh token cannot read archived origin").length,0);
+assert.equal(result(await request("/rest/v1/emergency_alerts?select=id",newResident.token),"fresh token cannot read origin emergency alerts").length,0);
+assert.equal(result(await request("/rest/v1/emergency_alerts?select=id",adminLogin.token),"staff retains origin alert").length,1);
 assert.equal((await request(path,newResident.token)).status,200,"fresh Storage token works");
 assert.equal(sql(`select count(*) from auth.users where id='${resident.id}'`),"1");
 console.log("PASS: actual Auth users and sessions, deleted-user JWT denial, resident transfer, revoked old access/refresh JWT, restrictive REST origin policy and private Storage session guard. Synthetic ENTRY subset, not full production schema.");

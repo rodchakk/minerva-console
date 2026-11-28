@@ -6,6 +6,9 @@ do $$
 declare p record; f text; patched text; spec record; matches int;
 begin
  for spec in select * from (values
+ ('get_pass_with_count(text)','where vp.qr_token = p_qr_token;','where vp.qr_token = p_qr_token and public.entry_directory_origin_visible_v3(vp.community_id);'),
+ ('get_visit_group_details_v2(uuid)','where vg.id = p_group_id;','where vg.id = p_group_id and public.entry_directory_origin_visible_v3(vg.community_id);'),
+ ('get_visit_group_details_v2(uuid)','where vgm.visit_group_id = p_group_id;','where vgm.visit_group_id = p_group_id and v_group is not null;'),
  ('cancel_pass(uuid)', 'if v_pass.created_by <> v_auth_user then', 'if v_pass.created_by <> v_auth_user or not public.entry_directory_origin_visible_v3(v_pass.community_id) then'),
  ('cancel_visit_group(uuid)', '    vg.id,', '    vg.id,'||chr(10)||'    vg.community_id,'),
  ('cancel_visit_group(uuid)', 'if v_group.created_by <> v_user_id then','if v_group.created_by <> v_user_id or not public.entry_directory_origin_visible_v3(v_group.community_id) then'),

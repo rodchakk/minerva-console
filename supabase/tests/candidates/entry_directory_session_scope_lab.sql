@@ -24,7 +24,7 @@ notify pgrst,'reload schema';
 -- no permissive policy. Historic records remain available to authorized staff
 -- of the original community, but not to the transferred subject.
 do $$ declare t text; begin
- foreach t in array array['community_members','house_residents','visit_passes','visit_groups','authorized_frequent_visitors','resident_favorites','facility_reservations','resident_financial_statuses','resident_financial_status_history','resident_payment_submissions','user_push_tokens'] loop
+ foreach t in array array['community_members','house_residents','visit_passes','visit_groups','authorized_frequent_visitors','resident_favorites','facility_reservations','resident_financial_statuses','resident_financial_status_history','resident_payment_submissions','user_push_tokens','entry_logs','emergency_alerts','community_messages','community_notifications','support_tickets'] loop
    if to_regclass('public.'||t) is null then continue; end if;
    if not exists(select 1 from pg_class c where c.oid=to_regclass('public.'||t) and c.relrowsecurity) then raise exception 'RLS must be enabled on %',t; end if;
    execute format('create policy entry_directory_scope_v3 on public.%I as restrictive for all to authenticated using (public.entry_directory_session_valid_v3() and public.entry_directory_origin_visible_v3(community_id)) with check (public.entry_directory_session_valid_v3() and public.entry_directory_origin_visible_v3(community_id))',t);
