@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { GlobalUnitDrawer } from "./GlobalUnitDrawer";
+import { DirectoryCriticalActions } from "./DirectoryCriticalActions";
+import { getDirectoryCapabilitiesAction, type DirectoryCapabilities } from "./directoryLifecycleActions";
 import { searchGlobalUnitsAction, getGlobalUnitAction, getGlobalAccountByIdAction, type GlobalUnitResult } from "./globalUnitActions";
 import { useRouter } from "next/navigation";
 import {
@@ -216,7 +218,9 @@ export function UserSearch() {
   const [pendingResidentRow, setPendingResidentRow] = useState<ActivationQueueRow | null>(null);
   const [activationLoading, setActivationLoading] = useState(false);
   const [activationError, setActivationError] = useState<string | null>(null);
-  const [userTab, setUserTab] = useState<"account" | "household" | "operational">("account");
+  const [userTab, setUserTab] = useState<"account" | "household" | "operational" | "critical">("account");
+  const [directoryCaps,setDirectoryCaps] = useState<{key:string;caps:DirectoryCapabilities}|null>(null);
+  const [workspaceNotice,setWorkspaceNotice] = useState("");
   const [householdMembers, setHouseholdMembers] = useState<GlobalHouseholdMember[]>([]);
   const [householdLoading, setHouseholdLoading] = useState(false);
   const [householdError, setHouseholdError] = useState<string | null>(null);
@@ -274,6 +278,27 @@ export function UserSearch() {
     [results, selectedKey, openedAccount, overrides],
   );
 
+  const selectedAccountKey=selectedUser?.source==="account"?userKey(selectedUser):"";
+  const capCommunity=selectedUser?.source==="account"?selectedUser.communityId:"";
+  const capId=selectedUser?.source==="account"?selectedUser.id:"";
+  const capRevision=JSON.stringify([selectedAccountKey,selectedUser?.isActive,selectedUser?.role,selectedUser?.houseId,unitRevision]);
+  const currentDirectoryCaps=directoryCaps?.key===capRevision?directoryCaps.caps:null;
+  useEffect(()=>{
+    let live=true;
+    if(!capCommunity||!capId)return;
+    getDirectoryCapabilitiesAction("account",{communityId:capCommunity,id:capId}).then(caps=>{
+      if(live)setDirectoryCaps({key:capRevision,caps});
+    }).catch(()=>{if(live)setDirectoryCaps({key:capRevision,caps:{deleteEligible:false,transferEligible:false}});});
+    return()=>{live=false;};
+  },[capCommunity,capId,capRevision]);
+  const hasCriticalActions=Boolean(currentDirectoryCaps?.deleteEligible||currentDirectoryCaps?.transferEligible);
+  function refreshAfterCriticalAction(){
+    setSelectedKey(null);setOpenedAccount(null);setUnitStack([]);setOverrides({});
+    setWorkspaceNotice("Directory change completed.");
+    setUnitRevision(n=>n+1);
+    if(state.query){const data=new FormData();data.set("query",state.query);startTransition(()=>formAction(data));}
+    router.refresh();
+  }
   const connectionCommunity = selectedUser?.communityId;
   const connectionHouse = selectedUser?.houseId;
   const connectionKey = JSON.stringify([connectionCommunity,connectionHouse,unitRevision]);
@@ -666,6 +691,7 @@ export function UserSearch() {
   return (
     <>
       <div className="space-y-3">
+        {workspaceNotice && <p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-500/10 p-3 text-xs text-emerald-100">{workspaceNotice}</p>}
         <section className="relative rounded-[10px] border border-[#141119] bg-[#24202B] p-3 before:absolute before:left-0 before:top-0 before:h-px before:w-[72px] before:bg-[#7553FF]">
           <form action={formAction}>
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
@@ -966,6 +992,7 @@ export function UserSearch() {
                 { id: "account", label: "Account" },
                 { id: "household", label: "Household" },
                 { id: "operational", label: "Operational" },
+                ...(hasCriticalActions || userTab==="critical" ? [{ id: "critical" as const, label: "Critical actions" }] : []),
               ]}
               value={userTab}
               onChange={(next) => {
@@ -1189,6 +1216,7 @@ export function UserSearch() {
                       </EntryDrawerSection>}
                     </div>
                   ) : null}
+                  {userTab === "critical" && currentDirectoryCaps && <DirectoryCriticalActions key={capRevision} kind="account" target={{communityId:selectedUser.communityId,id:selectedUser.id,label:selectedUser.fullName,communityName:selectedUser.communityName}} caps={currentDirectoryCaps} onChanged={refreshAfterCriticalAction}/>}
                   {userTab === "operational" ? (
                     <div className="space-y-3.5">
                       <p className="text-[13px] leading-5 text-[#B7AEBD]">Account activity and access context.</p>

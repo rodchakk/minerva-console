@@ -9,6 +9,7 @@ import { UnitRelationshipsPanel } from "@/features/entry/communities/UnitRelatio
 import { ResidentQuickCreate } from "@/features/entry/communities/ResidentQuickCreate";
 import { entryButtonClass } from "@/components/ui/entryButtonStyles";
 import { getGlobalUnitAction, type GlobalUnitResult } from "./globalUnitActions";
+import { DirectoryCriticalActions } from "./DirectoryCriticalActions";
 
 type Tab = "overview" | "household" | "operational" | "connections" | "actions";
 type Detail = NonNullable<Awaited<ReturnType<typeof getGlobalUnitAction>>>;
@@ -76,7 +77,7 @@ export function GlobalUnitDrawer({ target, close, openUnit, openUser, navigation
         {tab === "connections" && (rel?.enabled ? <>
           <UnitRelationshipsPanel communityId={target.communityId} unitId={unit.id} unitLabel={unit.label} units={rel.units} people={rel.people} peopleHasMore={rel.peopleHasMore} links={rel.links} responsibilities={rel.responsibilities} selectorError={rel.selectorError} onChanged={refresh} compact onOpenUnit={openUnit} onOpenUser={id=>void openUser(id)}/>
         </> : <p className="text-xs text-[#A9A3B2]">{rel?.error || "Unit relationships are not enabled for this community."}</p>)}
-        {tab === "actions" && <EntryDrawerSection title="Unit actions"><div className="p-3"><CommunityUnitQuickActions communityId={target.communityId} unit={unit} onChanged={refresh}/></div></EntryDrawerSection>}
+        {tab === "actions" && <><EntryDrawerSection title="Unit actions"><div className="p-3"><CommunityUnitQuickActions communityId={target.communityId} unit={unit} onChanged={refresh}/></div></EntryDrawerSection><DirectoryCriticalActions key={`${unit.id}:${revision}`} kind="unit" target={{communityId:target.communityId,id:unit.id,label:unit.label,communityName:target.communityName}} onChanged={()=>{onChanged();close();}}/></>}
       </>}
     </div>
     {unit && detail && <footer className="shrink-0 space-y-2 border-t border-[#141119] bg-[#292431] p-3">
