@@ -67,9 +67,11 @@ begin
   -- Unregistered placeholders are not registration history; any attached
   -- submission, token, event, or review (including non-FK) is a blocker.
   for placeholder in select * from public.community_registration_units where house_id=p_house_id loop
-    if placeholder.community_id<>p_community_id or placeholder.status is distinct from 'unregistered' then return false; end if;
+    if placeholder.community_id<>p_community_id or placeholder.status is distinct from 'unregistered' or to_jsonb(placeholder)->>'last_submitted_at' is not null or to_jsonb(placeholder)->>'reviewed_at' is not null or to_jsonb(placeholder)->>'patronato_confirmed_at' is not null or to_jsonb(placeholder)->>'processed_at' is not null then return false; end if;
     if entry_lifecycle_private.has_reference(placeholder.id,array['public.community_registration_units.id']) then return false; end if;
   end loop;
+  if exists(select 1 from public.entry_unit_links l where (l.unit_a_id=p_house_id or l.unit_b_id=p_house_id) and entry_lifecycle_private.has_reference(l.id,array['public.entry_unit_links.id','public.superadmin_audit_log.target_id'])) or
+     exists(select 1 from public.entry_unit_responsibilities r where r.house_id=p_house_id and entry_lifecycle_private.has_reference(r.id,array['public.entry_unit_responsibilities.id','public.superadmin_audit_log.target_id'])) then return false; end if;
   -- Audit rows are retained; only the ended relationship rows themselves
   -- may be archived. Every other UUID reference blocks, even expired passes.
   return not entry_lifecycle_private.has_reference(p_house_id,array[
@@ -259,6 +261,12 @@ begin
     end if;
     return old;
   end if;
+  if tg_op='UPDATE' and tg_table_name<>'profiles' then
+    if exists(select 1 from entry_lifecycle_private.transfer_origins t where t.user_id=old.user_id and t.community_id=old.community_id) and
+      (new.user_id is distinct from old.user_id or new.community_id is distinct from old.community_id) then
+      raise exception 'Transferred origin identity cannot change' using errcode='55000';
+    end if;
+  end if;
   if exists(select 1 from entry_lifecycle_private.transfer_origins t where t.user_id=new.user_id and t.community_id=new.community_id) and new.is_active is true then
     raise exception 'Transferred origin membership cannot be reactivated' using errcode='55000';
   end if;
@@ -283,7 +291,7 @@ begin
   if not found or (select count(*) from public.community_members where user_id=p_user_id and is_active=true)<>1 then
     raise exception 'Only a resident with one active origin membership can transfer' using errcode='55000';
   end if;
-  if exists(select 1 from public.superadmin_users where user_id=p_user_id) or exists(select 1 from public.console_members where user_id=p_user_id) then raise exception 'Privileged account cannot transfer' using errcode='55000'; end if;
+  if exists(select 1 from public.superadmin_users where user_id=p_user_id) or exists(select 1 from public.console_members where user_id=p_user_id) or exists(select 1 from public.community_members where user_id=p_user_id and role::text not in ('RESIDENT','UNASSIGNED')) then raise exception 'Privileged account cannot transfer' using errcode='55000'; end if;
   select house_id into origin_house from public.profiles where user_id=p_user_id and community_id=p_origin and role::text='RESIDENT' and is_active=true;
   if not found then raise exception 'Origin profile unavailable' using errcode='55000'; end if;
   if not exists(select 1 from public.communities where id=p_destination and is_active=true) or not exists(select 1 from public.houses where id=p_house_id and community_id=p_destination and is_active=true) then

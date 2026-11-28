@@ -145,3 +145,21 @@ set role authenticated;
 do $$ begin if not public.entry_directory_session_valid_v3() then raise exception 'new session rejected'; end if; end $$;
 reset role;
 select 'entry-directory-lifecycle-v3 transfer core fixture PASS';
+
+-- Exercise the explicit lab adapter with the same superadmin role used by Console.
+\ir /tmp/entry-directory-lifecycle-lab-adapter.sql
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+set role authenticated;
+do $$ begin
+ if public.entry_directory_transfer_eligible_lab_v3('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000012') then raise exception 'guard offered transfer'; end if;
+ if not public.entry_directory_transfer_eligible_lab_v3('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000021') then raise exception 'active resident unavailable'; end if;
+ begin perform public.entry_directory_transfer_resident_lab_v3('10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000021','TRANSFER'); raise exception 'existing destination membership overwritten'; exception when sqlstate '55000' then null; end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+set role authenticated;
+do $$ begin
+ begin perform public.entry_directory_transfer_resident_lab_v3('10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000021','TRANSFER'); raise exception 'unauthorized transfer'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select 'entry-directory-lifecycle-v3 lab adapter fixture PASS';

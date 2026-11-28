@@ -25,7 +25,7 @@ export function DirectoryCriticalActions({kind,target,onChanged,caps:initialCaps
     getDirectoryCapabilitiesAction(kind,{communityId:target.communityId,id:target.id}).then(c=>{if(live)setCapabilities(c);}).catch(()=>{if(live)setCapabilities({deleteEligible:false,transferEligible:false});});
     return ()=>{live=false;};
   },[initialCaps,kind,target.communityId,target.id]);
-  const caps=initialCaps??capabilities;
+  const caps=capabilities;
   if(!caps || (!caps.deleteEligible && !caps.transferEligible))return null;
   function openDelete(){
     setError("");setConfirmation("");setMode("delete");

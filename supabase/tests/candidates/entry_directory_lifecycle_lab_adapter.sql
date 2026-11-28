@@ -9,7 +9,8 @@ begin
     and exists(select 1 from public.community_members where user_id=p_user_id and community_id=p_community_id and role::text='RESIDENT' and is_active=true)
     and (select count(*) from public.community_members where user_id=p_user_id and is_active=true)=1
     and not exists(select 1 from public.superadmin_users where user_id=p_user_id)
-    and not exists(select 1 from public.console_members where user_id=p_user_id);
+    and not exists(select 1 from public.console_members where user_id=p_user_id)
+    and not exists(select 1 from public.community_members where user_id=p_user_id and role::text not in ('RESIDENT','UNASSIGNED'));
 end $$;
 revoke all on function public.entry_directory_transfer_eligible_lab_v3(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.entry_directory_transfer_eligible_lab_v3(uuid,uuid) to authenticated;
@@ -21,4 +22,10 @@ begin
 end $$;
 revoke all on function public.entry_directory_transfer_resident_lab_v3(uuid,uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
 grant execute on function public.entry_directory_transfer_resident_lab_v3(uuid,uuid,uuid,uuid,text) to authenticated;
+drop trigger if exists lifecycle_protect_membership on public.community_members;
+create trigger lifecycle_protect_membership before insert or update or delete on public.community_members for each row execute function entry_lifecycle_private.protect_archived_origin();
+drop trigger if exists lifecycle_protect_assignment on public.house_residents;
+create trigger lifecycle_protect_assignment before insert or update or delete on public.house_residents for each row execute function entry_lifecycle_private.protect_archived_origin();
+drop trigger if exists lifecycle_protect_profile on public.profiles;
+create trigger lifecycle_protect_profile before insert or update or delete on public.profiles for each row execute function entry_lifecycle_private.protect_archived_origin();
 notify pgrst,'reload schema';
