@@ -802,6 +802,7 @@ export function CommunityDirectoryWorkspace({
 
       <UnitBulkDeleteManager
         communityId={communityId}
+        communityName={communityName}
         units={deleteUnits}
         open={deleteManagerOpen}
         onOpenChange={setDeleteManagerOpen}
