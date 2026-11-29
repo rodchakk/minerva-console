@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronRight, Download, Filter, MoreHorizontal, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, Filter, MoreHorizontal, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ResidentQuickCreate } from "@/features/entry/communities/ResidentQuickCreate";
 import { EntryDrawerTabs, EntryDrawerField, EntryDrawerSection } from "@/features/entry/components/EntryDrawerTabs";
@@ -178,6 +178,7 @@ export function CommunityDirectoryWorkspace({
   const [filter, setFilter] = useState<DirectoryFilter>("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [deleteManagerOpen, setDeleteManagerOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [directoryTab, setDirectoryTab] = useState<"overview" | "household" | "operational">("overview");
 
@@ -236,7 +237,7 @@ export function CommunityDirectoryWorkspace({
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || deleteManagerOpen) return;
       if (filterOpen) {
         setFilterOpen(false);
         return;
@@ -264,7 +265,7 @@ export function CommunityDirectoryWorkspace({
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onPointerDown);
     };
-  }, [filterOpen, moreOpen, selectedId]);
+  }, [filterOpen, moreOpen, selectedId, deleteManagerOpen]);
 
   function applyFilter(next: DirectoryFilter) {
     setFilter(next);
@@ -380,15 +381,19 @@ export function CommunityDirectoryWorkspace({
                   >
                     Import units (bulk)
                   </Link>
-                  <div onClick={() => setMoreOpen(false)}>
-                    <UnitBulkDeleteManager
-                      communityId={communityId}
-                      units={deleteUnits}
-                      wrapperClassName=""
-                      triggerLabel="Manage / delete units"
-                      triggerClassName="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-xs font-medium text-[#FFC1CB] hover:bg-[rgba(255,102,126,0.07)] hover:text-white"
-                    />
-                  </div>
+                  {deleteUnits.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        setDeleteManagerOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-xs font-medium text-[#FFC1CB] hover:bg-[rgba(255,102,126,0.07)] hover:text-white"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden />
+                      Manage / delete units
+                    </button>
+                  )}
                 </div>
               ) : null}
             </div>
@@ -794,6 +799,14 @@ export function CommunityDirectoryWorkspace({
           </aside>
         ) : null}
       </div>
+
+      <UnitBulkDeleteManager
+        communityId={communityId}
+        units={deleteUnits}
+        open={deleteManagerOpen}
+        onOpenChange={setDeleteManagerOpen}
+        hideTrigger
+      />
 
       <CreateSingleUnitDialog
         communityId={communityId}

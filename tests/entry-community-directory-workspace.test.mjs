@@ -107,3 +107,18 @@ test("Units route layout does not render duplicate management chrome", () => {
   assert.doesNotMatch(source, /createClient/);
   assert.match(source, /return children/);
 });
+
+
+test("More opens unit deletion manager outside the dismissible menu", () => {
+  const workspace = read("features/entry/communities/CommunityDirectoryWorkspace.tsx");
+  const manager = read("features/entry/communities/UnitBulkDeleteManager.tsx");
+  const menu = workspace.slice(workspace.indexOf("{moreOpen ? ("), workspace.indexOf("{createdUnitMessage ? ("));
+  assert.match(menu, /setMoreOpen\(false\);\s*setDeleteManagerOpen\(true\)/);
+  assert.doesNotMatch(menu, /<UnitBulkDeleteManager/);
+  assert.match(workspace, /<UnitBulkDeleteManager[\s\S]*?open=\{deleteManagerOpen\}[\s\S]*?onOpenChange=\{setDeleteManagerOpen\}[\s\S]*?hideTrigger/);
+  assert.match(manager, /const open = controlledOpen \?\? internalOpen/);
+  assert.match(manager, /onOpenChange\?\.\(next\)/);
+  assert.match(manager, /role="dialog" aria-modal="true"/);
+  assert.match(manager, /window\.confirm/);
+  assert.match(manager, /deleteCommunityUnitsAction\(\{ communityId, houseIds \}\)/);
+});

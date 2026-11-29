@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -17,25 +17,41 @@ export function UnitBulkDeleteManager({
   triggerLabel = "Manage / delete units",
   units,
   wrapperClassName,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
 }: {
   communityId: string;
   triggerClassName?: string;
   triggerLabel?: string;
   units: BulkDeleteUnit[];
   wrapperClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const setOpen = useCallback((next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+    if (!next) {
+      setSelected(new Set());
+      setQuery("");
+      setMessage(null);
+    }
+  }, [controlledOpen, onOpenChange]);
 
   useEffect(() => {
     if (!open) return;
 
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !isPending) {
         setOpen(false);
         setMessage(null);
       }
@@ -43,7 +59,7 @@ export function UnitBulkDeleteManager({
 
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [open]);
+  }, [open, isPending, setOpen]);
 
   const filteredUnits = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("es-GT");
@@ -106,18 +122,15 @@ export function UnitBulkDeleteManager({
         `${result.deletedCount ?? houseIds.length} unit${(result.deletedCount ?? houseIds.length) === 1 ? "" : "s"} deleted.`,
       );
       router.refresh();
-      window.setTimeout(() => {
-        setOpen(false);
-        setMessage(null);
-      }, 700);
+      // Keep the result visible until the administrator closes the dialog.
     });
   }
 
-  if (units.length === 0) return null;
+  if (!open && (hideTrigger || units.length === 0)) return null;
 
   return (
     <div className={wrapperClassName ?? "mb-4 flex justify-end"}>
-      {triggerClassName ? (
+      {!hideTrigger && (triggerClassName ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -131,11 +144,11 @@ export function UnitBulkDeleteManager({
           <Trash2 className="mr-2 h-4 w-4" aria-hidden />
           {triggerLabel}
         </Button>
-      )}
+      ))}
 
       {open ? (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <section className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#151515] shadow-2xl">
+          <section role="dialog" aria-modal="true" aria-label="Select units to delete" className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#151515] shadow-2xl">
             <header className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-200">
