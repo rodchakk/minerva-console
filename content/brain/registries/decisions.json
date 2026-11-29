@@ -7,8 +7,14 @@
     "summary": "Brain v0 stores knowledge as Markdown, JSON, and YAML files under content/brain/. No database is used in v0. JSON registries are imported directly via resolveJsonModule, so no parser dependency is required.",
     "created": "2026-06-16",
     "updated": "2026-06-16",
-    "tags": ["architecture", "v0", "storage"],
-    "related": ["DEC-0003"],
+    "tags": [
+      "architecture",
+      "v0",
+      "storage"
+    ],
+    "related": [
+      "DEC-0003"
+    ],
     "path": "content/brain/harness/03_DECISIONS.md"
   },
   {
@@ -19,8 +25,14 @@
     "summary": "Brain routes live under app/(console)/brain/** and inherit the existing superadmin gate from app/(console)/layout.tsx. Brain reuses the Shell, PageHeader, and design tokens. The Brain feature module lives under features/brain/**.",
     "created": "2026-06-16",
     "updated": "2026-06-16",
-    "tags": ["architecture", "placement", "console"],
-    "related": ["DEC-0001"],
+    "tags": [
+      "architecture",
+      "placement",
+      "console"
+    ],
+    "related": [
+      "DEC-0001"
+    ],
     "path": "content/brain/harness/03_DECISIONS.md"
   },
   {
@@ -31,8 +43,15 @@
     "summary": "A Neon project exists but is intentionally not connected in v0. No DB deps, no migrations, no environment variables are added. Migration to Neon happens behind features/brain/lib/content.ts without changing UI code.",
     "created": "2026-06-16",
     "updated": "2026-06-16",
-    "tags": ["architecture", "neon", "v1", "deferred"],
-    "related": ["DEC-0001"],
+    "tags": [
+      "architecture",
+      "neon",
+      "v1",
+      "deferred"
+    ],
+    "related": [
+      "DEC-0001"
+    ],
     "path": "content/brain/harness/03_DECISIONS.md"
   },
   {
@@ -43,8 +62,14 @@
     "summary": "features/brain/** must not import from features/entry/** and must not read ENTRY's or Seshat's Supabase projects. Brain stores no raw sensitive operational data from any product. Brain is not the CRM.",
     "created": "2026-06-16",
     "updated": "2026-06-16",
-    "tags": ["boundary", "security", "agent-rules"],
-    "related": ["DEC-0002"],
+    "tags": [
+      "boundary",
+      "security",
+      "agent-rules"
+    ],
+    "related": [
+      "DEC-0002"
+    ],
     "path": "content/brain/harness/05_AGENT_RULES.md"
   },
   {
@@ -55,8 +80,16 @@
     "summary": "The Brain mission ledger (missions.json) tracks only MCB-* Brain-process missions. Non-MCB product knowledge-capture PRs, such as ENTRY-BRAIN-001 (PR #15, commit 98d1d34), are documented via their content docs and the changelog but are not registered as mission ledger entries unless a future decision extends the ID convention.",
     "created": "2026-07-02",
     "updated": "2026-07-02",
-    "tags": ["brain", "ledger", "convention", "ids"],
-    "related": ["MCB-0017", "MCB-0018"],
+    "tags": [
+      "brain",
+      "ledger",
+      "convention",
+      "ids"
+    ],
+    "related": [
+      "MCB-0017",
+      "MCB-0018"
+    ],
     "path": "content/brain/decisions/dec-0005-non-mcb-product-captures.md"
   },
   {
@@ -67,8 +100,16 @@
     "summary": "ENTRY abandons the loose flyer as the primary outreach instrument and adopts a formal, personalized Patronato Package. Guards remain the delivery channel and field signal; the patronato or administration is the buyer. The first objective is a short meeting, not an immediate sale.",
     "created": "2026-08-03",
     "updated": "2026-08-03",
-    "tags": ["entry", "sales", "patronato", "first-door", "commercial-strategy"],
-    "related": ["PRJ-0001"],
+    "tags": [
+      "entry",
+      "sales",
+      "patronato",
+      "first-door",
+      "commercial-strategy"
+    ],
+    "related": [
+      "PRJ-0001"
+    ],
     "path": "content/brain/decisions/dec-0006-entry-first-door-patronato-package.md"
   },
   {
@@ -79,8 +120,16 @@
     "summary": "Community Registration is owned by Minerva Console, captures public pre-onboarding data in new community_registration_* entities, converts approved residents to resident_activation_queue, avoids ENTRY mobile changes for v1, and does not add dependencies to the legacy invite/code lane.",
     "created": "2026-08-05",
     "updated": "2026-08-05",
-    "tags": ["entry", "onboarding", "community-registration", "supabase", "migrations"],
-    "related": ["ENTRY-ONB-000"],
+    "tags": [
+      "entry",
+      "onboarding",
+      "community-registration",
+      "supabase",
+      "migrations"
+    ],
+    "related": [
+      "ENTRY-ONB-000"
+    ],
     "path": "content/brain/decisions/dec-0007-entry-community-registration-foundation.md"
   },
   {
@@ -91,8 +140,23 @@
     "summary": "Minerva Console becomes one shared modular web home above individual products. ENTRY remains native and is the first system used to prove the guided manual Add Product integration workflow; Seshat targets a future native module; connected products remain read-only/minimal; Brain stays isolated; and V1 adds no recurring AI or monitoring cost.",
     "created": "2026-09-01",
     "updated": "2026-09-01",
-    "tags": ["minerva-console", "architecture", "products", "modules", "permissions", "integrations", "brain", "manual-setup"],
-    "related": ["PRJ-0001", "PRJ-0002", "PRJ-0004", "MINERVA-CONSOLE-001", "MINERVA-CONSOLE-ENTRY-PILOT-001"],
+    "tags": [
+      "minerva-console",
+      "architecture",
+      "products",
+      "modules",
+      "permissions",
+      "integrations",
+      "brain",
+      "manual-setup"
+    ],
+    "related": [
+      "PRJ-0001",
+      "PRJ-0002",
+      "PRJ-0004",
+      "MINERVA-CONSOLE-001",
+      "MINERVA-CONSOLE-ENTRY-PILOT-001"
+    ],
     "path": "content/brain/decisions/dec-0008-minerva-console-modular-web-home.md"
   },
   {
@@ -103,8 +167,41 @@
     "summary": "Seshat remains on its existing Supabase project seshat (vfvbvywvmoevyucqgtos), transferred to the independent Minerva Internal organization on the Free plan so ENTRY can move to paid commercial infrastructure independently. No local sync, self-hosting, replacement project, or transfer-driven code/config change is approved; future infrastructure is reevaluated only if real scale or criticality requires it.",
     "created": "2026-09-03",
     "updated": "2026-09-03",
-    "tags": ["seshat", "infrastructure", "supabase", "billing", "free-tier", "internal-tool", "cost-control"],
-    "related": ["PRJ-0002", "PRJ-0001", "DEC-0004", "DEC-0008"],
+    "tags": [
+      "seshat",
+      "infrastructure",
+      "supabase",
+      "billing",
+      "free-tier",
+      "internal-tool",
+      "cost-control"
+    ],
+    "related": [
+      "PRJ-0002",
+      "PRJ-0001",
+      "DEC-0004",
+      "DEC-0008"
+    ],
     "path": "content/brain/decisions/dec-0009-seshat-infrastructure-supabase-billing-separation.md"
+  },
+  {
+    "id": "DEC-0010",
+    "type": "decision",
+    "status": "approved",
+    "title": "ENTRY Billing R6 mobile design approval",
+    "summary": "Resident and collector mobile design references approved; implementation and production certification remain pending. Preserve simple native ENTRY workflows, independent jornadas, and administrative reconciliation.",
+    "created": "2026-11-29",
+    "updated": "2026-11-29",
+    "tags": [
+      "entry",
+      "billing",
+      "mobile",
+      "ux",
+      "design"
+    ],
+    "related": [
+      "PRJ-0001"
+    ],
+    "path": "content/brain/decisions/dec-0010-entry-billing-r6-mobile-design.md"
   }
 ]
