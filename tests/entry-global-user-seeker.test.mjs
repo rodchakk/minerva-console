@@ -33,7 +33,7 @@ test("global ENTRY Users is a table-first seeker with a fixed management drawer"
 
   assert.match(
     page,
-    /Search ENTRY accounts and pending activations by name, email, phone,/,
+    /Search ENTRY accounts, units and pending activations by name, email, phone,/,
   );
   assert.match(
     source,
