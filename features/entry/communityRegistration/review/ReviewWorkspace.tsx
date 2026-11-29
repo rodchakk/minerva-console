@@ -1,5 +1,6 @@
 "use client";
 
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -149,7 +150,7 @@ function formatDate(value: string | null) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString();
+  return consoleDateTimeFormatter("en-US").format(date);
 }
 
 function normalizedSearchText(value: string | null | undefined) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Send } from "lucide-react";
 import { useFormStatus } from "react-dom";
@@ -34,7 +35,7 @@ function formatDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",

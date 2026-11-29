@@ -1,5 +1,6 @@
 "use client";
 
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import { GlobalUnitDrawer } from "./GlobalUnitDrawer";
 import { searchGlobalUnitsAction, getGlobalUnitAction, getGlobalAccountByIdAction, type GlobalUnitResult } from "./globalUnitActions";
@@ -104,10 +105,10 @@ function formatDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return date.toLocaleString("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
-  });
+  }).format(date);
 }
 
 function initials(name: string) {

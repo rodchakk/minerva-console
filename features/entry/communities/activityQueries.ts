@@ -1,3 +1,4 @@
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import "server-only";
 
 import { requireSuperadmin } from "@/features/auth/requireSuperadmin";
@@ -40,7 +41,7 @@ function formatDateTime(value: string) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);

@@ -1,3 +1,4 @@
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -51,7 +52,7 @@ function formatDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",

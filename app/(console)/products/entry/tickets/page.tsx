@@ -1,3 +1,4 @@
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import { Rubik } from "next/font/google";
 import {
@@ -46,7 +47,7 @@ const statusCopy = {
 
 function formatDate(value: string) {
   if (!value) return "—";
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
