@@ -33,7 +33,7 @@ export default async function EntryUsersPage(
             Global Search
           </h1>
           <p className="mt-2 text-sm leading-6 text-[#A9A3B2]">
-            Search ENTRY accounts and pending activations by name, email, phone,
+            Search ENTRY accounts, units and pending activations by name, email, phone,
             unit or community, then manage access from one workspace.
           </p>
         </div>
