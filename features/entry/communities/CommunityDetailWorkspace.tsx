@@ -10,6 +10,7 @@ import {
   MapPinned,
   ShieldCheck,
   Users,
+  WalletCards,
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -343,6 +344,22 @@ export function CommunityDetailWorkspace({
               stat={facilitiesLabel}
               statNote="Facility configuration and availability"
               action={facilityControl}
+            />
+
+            <OperationRow
+              icon={WalletCards}
+              title="Billing & collections"
+              description="Configure monthly rules, included units, authorized financial staff, and opening balances."
+              stat="Financial ledger"
+              statNote="Billing starts disabled; recurring generation stays separate"
+              action={
+                <WorkspaceButton
+                  href={"/products/entry/communities/" + communityId + "/billing"}
+                >
+                  Configure Billing
+                  <ChevronRight className="size-3.5" aria-hidden />
+                </WorkspaceButton>
+              }
             />
           </section>
 
