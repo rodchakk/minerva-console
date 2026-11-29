@@ -1,3 +1,4 @@
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import { Rubik } from "next/font/google";
 import {
@@ -115,7 +116,7 @@ function formatDateTime(value: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Not recorded";
 
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",

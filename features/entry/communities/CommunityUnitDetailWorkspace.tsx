@@ -1,5 +1,6 @@
 "use client";
 
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -57,7 +58,7 @@ function formatLastSignIn(value?: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Never signed in";
 
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
