@@ -1,5 +1,6 @@
 "use client";
 
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -56,7 +57,7 @@ function statusTone(status: OutriderStatus): "default" | "success" | "warning" |
 function formatDate(value: string | null) {
   if (!value) return "Not set";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : consoleDateTimeFormatter("en-US").format(date);
 }
 
 function yesNo(value: boolean | null) {

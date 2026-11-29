@@ -1,5 +1,6 @@
 "use client";
 
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import { Compass, Copy, ExternalLink, Plus, RefreshCw } from "lucide-react";
 import { useActionState, useMemo, useState } from "react";
@@ -36,7 +37,7 @@ function statusTone(status: OutriderStatus): "default" | "success" | "warning" |
 function formatDate(value: string | null) {
   if (!value) return "Not submitted";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : consoleDateTimeFormatter("en-US").format(date);
 }
 
 function Overlay({ children }: { children: React.ReactNode }) {
