@@ -36,7 +36,7 @@ export default async function CommunityBillingPage({ params }: BillingPageProps)
       </Link>
       <header className="flex items-start gap-4">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-violet-400/20 bg-violet-400/10 text-violet-200"><WalletCards aria-hidden="true" className="size-5" /></span>
-        <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">Community Billing</p><h1 className="mt-1 text-2xl font-semibold text-white">{community.name}</h1><p className="mt-1 text-sm text-zinc-400">Configuration is separate from activation. The ENTRY financial ledger remains authoritative.</p></div>
+        <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">ENTRY Finanzas</p><h1 className="mt-1 text-2xl font-semibold text-white">{community.name}</h1><p className="mt-1 text-sm text-zinc-400">Five-step finance setup. Configuration completeness is separate from activation; the ENTRY ledger remains authoritative.</p></div>
       </header>
       <BillingProvisioningWorkspace communityId={community.id} entryStatus={status} unavailable={unavailable} />
     </main>
