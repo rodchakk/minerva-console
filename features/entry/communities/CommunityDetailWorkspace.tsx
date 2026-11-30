@@ -348,7 +348,7 @@ export function CommunityDetailWorkspace({
 
             <OperationRow
               icon={WalletCards}
-              title="Billing & collections"
+              title="ENTRY Finanzas"
               description="Configure monthly rules, included units, authorized financial staff, and opening balances."
               stat="Financial ledger"
               statNote="Billing starts disabled; recurring generation stays separate"
@@ -356,7 +356,7 @@ export function CommunityDetailWorkspace({
                 <WorkspaceButton
                   href={"/products/entry/communities/" + communityId + "/billing"}
                 >
-                  Configure Billing
+                  Configure finance
                   <ChevronRight className="size-3.5" aria-hidden />
                 </WorkspaceButton>
               }
