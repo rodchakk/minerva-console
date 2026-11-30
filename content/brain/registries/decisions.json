@@ -225,5 +225,28 @@
       "DEC-0010"
     ],
     "path": "content/brain/decisions/dec-0011-entry-finanzas-r6-admin-design.md"
+  },
+  {
+    "id": "DEC-0012",
+    "type": "decision",
+    "status": "approved",
+    "title": "ENTRY Finanzas R6 Minerva Console design approval",
+    "summary": "Approved Console Finance workspace, five-step activation, section-level configuration status, protected review and explicit individual editing. All four R6 design surfaces approved; implementation and production certification pending.",
+    "created": "2026-11-29",
+    "updated": "2026-11-29",
+    "tags": [
+      "entry",
+      "billing",
+      "finanzas",
+      "minerva-console",
+      "ux",
+      "design"
+    ],
+    "related": [
+      "PRJ-0001",
+      "DEC-0010",
+      "DEC-0011"
+    ],
+    "path": "content/brain/decisions/dec-0012-entry-finanzas-r6-console-design.md"
   }
 ]
