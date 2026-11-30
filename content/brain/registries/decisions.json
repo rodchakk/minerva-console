@@ -203,5 +203,27 @@
       "PRJ-0001"
     ],
     "path": "content/brain/decisions/dec-0010-entry-billing-r6-mobile-design.md"
+  },
+  {
+    "id": "DEC-0011",
+    "type": "decision",
+    "status": "approved",
+    "title": "ENTRY Finanzas R6 admin design approval",
+    "summary": "Official visible name ENTRY Finanzas. Approved dedicated desktop workspace, native Admin styling, three-tab jornada modal, and community projects with pending-only drawers and actionable history. Visual approval only; production certification remains pending.",
+    "created": "2026-11-29",
+    "updated": "2026-11-29",
+    "tags": [
+      "entry",
+      "billing",
+      "finanzas",
+      "ux",
+      "design",
+      "projects"
+    ],
+    "related": [
+      "PRJ-0001",
+      "DEC-0010"
+    ],
+    "path": "content/brain/decisions/dec-0011-entry-finanzas-r6-admin-design.md"
   }
 ]
