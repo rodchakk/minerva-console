@@ -9,6 +9,8 @@ import {
 import { getPasswordResetRedirectTo } from "@/features/entry/passwordResetRedirect";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { searchGlobalUnitsAction } from "./globalUnitActions";
+import { isUnitQuery, safeSearchQuery, searchProbes, textMatchScore, unitMatchScore, phoneMatchScore } from "./searchMatching";
 import {
   coerceBoolean,
   coerceString,
@@ -230,18 +232,46 @@ export async function searchUsersAction(
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("sa_list_users", {
-    p_community_id: null,
-    p_search: query,
-  });
+  const probes = searchProbes(query);
+  if (!probes.length) return { query, results: [] };
+  const [accountSources, unitLookup] = await Promise.all([
+    Promise.all(probes.map(probe => supabase.rpc("sa_list_users", {
+      p_community_id: null,
+      p_search: probe,
+    }))),
+    isUnitQuery(query) ? searchGlobalUnitsAction(query) : Promise.resolve({ units: [], truncated: false, error: undefined }),
+  ]);
+  const error = accountSources[0]?.error;
+  if (error) return { message: error.message, query, results: [] };
 
-  if (error) {
-    return {
-      message: error.message,
-      query,
-      results: [],
-    };
-  }
+  // Use exact normalized unit IDs, including unit/public references, to
+  // recover accounts and queued residents without guessing a display label.
+  const exactUnits = unitLookup.units.filter(unit =>
+    [unit.label, unit.unitReference, unit.publicReference].some(value => unitMatchScore(query, value) >= 110));
+  const linkedUnits = exactUnits.slice(0, 12);
+  const unitKeys = new Set(linkedUnits.map(unit => `${unit.communityId}::${unit.id}`));
+  const linkedSources = await Promise.all(linkedUnits.map(unit =>
+    supabase.rpc("sa_list_users", { p_community_id: unit.communityId, p_search: unit.label })
+  ));
+  const membershipKey = (row: Record<string, unknown>) =>
+    `${coerceString(row.community_id)}::${coerceString(row.user_id) || coerceString(row.id)}`;
+  const directKeys = new Set((Array.isArray(accountSources[0]?.data) ? accountSources[0].data : [])
+    .map((row: Record<string, unknown>) => membershipKey(row)));
+  const accountRows = [
+    ...accountSources.flatMap(source => Array.isArray(source.data) ? source.data : []),
+    ...linkedSources.flatMap(source => Array.isArray(source.data) ? source.data.filter((row: Record<string, unknown>) =>
+      unitKeys.has(`${coerceString(row.community_id)}::${coerceString(row.house_id)}`)) : []),
+  ] as Record<string, unknown>[];
+  const data = [...new Map(accountRows.map(row => [membershipKey(row), row])).values()];
+  const searchIncomplete = Boolean(unitLookup.error || unitLookup.truncated || exactUnits.length > linkedUnits.length ||
+    accountSources.some(source => source.error) || linkedSources.some(source => source.error));
+  const resultScore = (item: UserSearchItem) => Math.max(
+    unitKeys.has(`${item.communityId}::${item.houseId}`) ? 115 : 0,
+    unitMatchScore(query, item.houseLabel),
+    phoneMatchScore(query, item.phone),
+    ...[item.fullName, item.email, item.username, item.communityName, item.communityCity, item.role, item.activationStatus]
+      .map(value => textMatchScore(query, value)),
+  );
 
   const baseResults = Array.isArray(data)
     ? data.map((item) => {
@@ -330,7 +360,7 @@ export async function searchUsersAction(
       .filter(Boolean),
   );
 
-  const results = Array.isArray(data)
+  const results: UserSearchItem[] = Array.isArray(data)
     ? baseResults.map((item) => {
         const community = communitiesById.get(item.communityId);
         const username =
@@ -348,35 +378,38 @@ export async function searchUsersAction(
             ),
           username,
         };
-      })
+      }).filter(item => resultScore(item) > 0 || directKeys.has(`${item.communityId}::${item.id}`))
+        .sort((a,b) => resultScore(b) - resultScore(a))
     : [];
 
   // Activation Queue holds prepared residents without an auth user_id. Search
   // it separately instead of treating "no sa_list_users result" as "not found".
   // Only metadata is read; PIN values and hashes are never queried.
-  const safeQueueQuery = query.replace(/[(),%*"\\]/g, " ").trim().slice(0, 120);
+  const safeQueueQuery = safeSearchQuery(query);
   if (!safeQueueQuery) return { query, results };
 
   const queueStatuses = ["pending", "invited", "pin_generated", "failed"];
   const queueFields =
     "id,community_id,house_id,unit_label,resident_name,phone,email,suggested_username,activation_method,status,created_at,activated_user_id";
-  const queueFilter = [
-    "resident_name",
-    "email",
-    "phone",
-    "suggested_username",
-    "unit_label",
-  ].map((field) => field + ".ilike.%" + safeQueueQuery + "%").join(",");
+  const queueFilter = probes.flatMap(probe => [
+    "resident_name", "email", "phone", "suggested_username", "unit_label",
+  ].map(field => field + ".ilike.%" + probe + "%")).join(",");
+  const communityFilter = probes.flatMap(probe => ["name", "city"]
+    .map(field => field + ".ilike.%" + probe + "%")).join(",");
 
-  const [{ data: queueMatches, error: queueError }, { data: communityMatches, error: communityError }] =
+  const [{ data: queueMatches, error: queueError }, { data: communityMatches, error: communityError }, {data: unitQueueRows, error: unitQueueError}] =
     await Promise.all([
       adminSupabase.from("resident_activation_queue").select(queueFields)
         .in("status", queueStatuses).or(queueFilter).order("created_at", { ascending: false }).limit(200),
       adminSupabase.from("communities").select("id,name,city")
-        .or("name.ilike.%" + safeQueueQuery + "%,city.ilike.%" + safeQueueQuery + "%").limit(100),
+        .or(communityFilter).limit(100),
+      linkedUnits.length ? adminSupabase.from("resident_activation_queue").select(queueFields)
+        .in("status", queueStatuses).in("house_id", linkedUnits.map(unit => unit.id)).limit(200)
+        : Promise.resolve({data: [], error: null}),
     ]);
 
   const matchedCommunityIds = (communityMatches ?? [])
+    .filter(item => textMatchScore(query, item.name) || textMatchScore(query, item.city))
     .map((item) => coerceString(item.id))
     .filter(Boolean);
   const { data: communityQueueRows, error: communityQueueError } =
@@ -386,7 +419,7 @@ export async function searchUsersAction(
           .order("created_at", { ascending: false }).limit(200)
       : { data: [], error: null };
 
-  if (queueError || communityError || communityQueueError) {
+  if (queueError || communityError || communityQueueError || unitQueueError) {
     // Never silently claim no activation matches if the second source failed.
     return {
       query,
@@ -396,7 +429,7 @@ export async function searchUsersAction(
   }
 
   const queueById = new Map<string, Record<string, unknown>>();
-  for (const item of [...(queueMatches ?? []), ...(communityQueueRows ?? [])]) {
+  for (const item of [...(queueMatches ?? []), ...(communityQueueRows ?? []), ...(unitQueueRows ?? []).filter(item => unitKeys.has(`${item.community_id}::${item.house_id}`))]) {
     const record = item as Record<string, unknown>;
     const id = coerceString(record.id);
     if (id) queueById.set(id, record);
@@ -462,11 +495,12 @@ export async function searchUsersAction(
         role: "RESIDENT",
         username: coerceString(record.suggested_username),
       };
-    });
+    }).filter(item => resultScore(item) > 0);
 
   return {
     query,
-    results: [...results, ...queueResults],
+    results: [...results, ...queueResults].sort((a,b) => resultScore(b) - resultScore(a)),
+    ...(searchIncomplete || (queueMatches?.length ?? 0) >= 200 || (unitQueueRows?.length ?? 0) >= 200 || (communityQueueRows?.length ?? 0) >= 200 || (communityMatches?.length ?? 0) >= 100 ? { message: "Some search sources may be incomplete. Refine your search or retry." } : {}),
   };
 }
 
