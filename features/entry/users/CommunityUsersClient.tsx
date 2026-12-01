@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { entryButtonClass } from "@/components/ui/entryButtonStyles";
+import { FrequentAuthorizationReview } from "@/features/entry/users/FrequentAuthorizationReview";
+import { useReviewedUnitChange } from "@/features/entry/users/useReviewedUnitChange";
 import { ResponsibleUnitsForPerson } from "@/features/entry/users/ResponsibleUnitsForPerson";
 import {
   prepareConsoleResidentAccess,
@@ -66,7 +68,7 @@ type RoleFilter =
   | "UNASSIGNED";
 type StatusFilter = "all" | "active" | "inactive";
 type ModalState = "create" | "manage" | null;
-type ManageMode = "view" | "edit" | "role" | "password" | "status";
+type ManageMode = "view" | "edit" | "role" | "password" | "status" | "unit";
 type PasswordResetMode = "quick" | "email";
 type EditableCommunityRole = "ADMIN" | "RESIDENT";
 
@@ -260,6 +262,7 @@ export function CommunityUsersClient({
   const [manageMode, setManageMode] = useState<ManageMode>("view");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [draft, setDraft] = useState<UserDraft | null>(null);
+  const [moveTarget,setMoveTarget]=useState("");
   const [createDraft, setCreateDraft] = useState<CreateDraft>(EMPTY_CREATE_DRAFT);
   const [roleDraft, setRoleDraft] = useState<EditableCommunityRole>("RESIDENT");
   const [password, setPassword] = useState("");
@@ -313,6 +316,7 @@ export function CommunityUsersClient({
   const selectedUser = selectedUserId
     ? users.find((user) => user.userId === selectedUserId) ?? null
     : null;
+  const reviewedMove=useReviewedUnitChange({enabled:manageMode==="unit" && modal==="manage" && Boolean(moveTarget),communityId:community.id,userId:selectedUser?.userId??"",sourceHouseId:selectedUser?.houseId??"",targetHouseId:moveTarget});
   const activeCount = users.filter((user) => user.isActive).length;
   const inactiveCount = users.length - activeCount;
   const residentCount = users.filter((user) => user.role === "RESIDENT").length;
@@ -493,9 +497,29 @@ export function CommunityUsersClient({
     });
   }
 
+  function submitReviewedMove() {
+    if(!selectedUser || !reviewedMove.ready) return;
+    setError(null);
+    startTransition(async()=>{
+      const result=await reviewedMove.apply();
+      if(!result.success){setError(result.error??"Could not change unit.");return;}
+      const house=houses.find(h=>h.id===moveTarget);
+      syncUser({...selectedUser,houseId:moveTarget,houseLabel:house?.label??"Assigned unit",isPrimary:"isPrimary" in result ? result.isPrimary===true : false});
+      setMessage("Unit changed. Reviewed authorizations updated.");
+      setManageMode("view");
+      reviewedMove.reset();
+      router.refresh();
+    });
+  }
+
   function submitEdit() {
     if (!selectedUser || !draft) return;
     setError(null);
+
+    if(selectedUser.role!=="UNASSIGNED" && selectedUser.houseId!==draft.houseId && selectedUser.houseId){
+      setError("Use Change unit to review access authorizations.");
+      return;
+    }
 
     if (!draft.fullName.trim()) {
       setError("Full name is required.");
@@ -1443,6 +1467,13 @@ export function CommunityUsersClient({
                           <ChevronRight className="size-3.5 text-[#8F879D]" aria-hidden />
                         </button>
 
+                        {(selectedUser.role === "ADMIN" || selectedUser.role === "RESIDENT") && selectedUser.houseId ? (
+                          <button type="button" onClick={()=>{setMoveTarget("");reviewedMove.reset();setError(null);setMessage(null);setManageMode("unit");}} className={entryButtonClass("secondary","w-full justify-between px-3.5")}>
+                            <span className="flex items-center gap-2"><Home className="size-3.5 text-[#BEB4FF]" aria-hidden />Change unit</span>
+                            <ChevronRight className="size-3.5 text-[#8F879D]" aria-hidden />
+                          </button>
+                        ):null}
+
                         {selectedUser.role === "ADMIN" || selectedUser.role === "RESIDENT" ? (
                           <button
                             type="button"
@@ -1556,6 +1587,7 @@ export function CommunityUsersClient({
                         <FieldLabel>Unit *</FieldLabel>
                         <select
                           value={draft.houseId}
+                          disabled={Boolean(selectedUser.houseId) && selectedUser.role!=="UNASSIGNED"}
                           onChange={(event) => setDraft((current) => current ? { ...current, houseId: event.target.value } : current)}
                           className="h-10 w-full rounded-md border border-white/10 bg-[var(--surface-strong)] px-3 text-sm text-white outline-none focus:border-violet-400/50"
                         >
@@ -1602,6 +1634,23 @@ export function CommunityUsersClient({
                     </div>
                   </div>
                 ) : null}
+
+                {manageMode === "unit" ? (
+                  <div className="space-y-4">
+                    <div><p className="text-sm font-semibold text-white">Change unit</p><p className="mt-1 text-xs text-[#A9A3B2]">Current unit: {selectedUser.houseLabel}</p></div>
+                    <label className="block"><FieldLabel>Destination unit *</FieldLabel>
+                      <select value={moveTarget} disabled={isPending} onChange={e=>{setMoveTarget(e.target.value);reviewedMove.reset();}} className="h-10 w-full rounded-md border border-white/10 bg-[var(--surface-strong)] px-3 text-sm text-white">
+                        <option value="">Select destination unit</option>
+                        {activeHouses.filter(h=>h.id!==selectedUser.houseId).map(h=><option key={h.id} value={h.id}>{h.label}</option>)}
+                      </select>
+                    </label>
+                    {moveTarget?<FrequentAuthorizationReview {...reviewedMove.panel} disabled={isPending}/>:null}
+                    <div className="flex justify-end gap-2 border-t border-white/8 pt-4">
+                      <Button variant="secondary" disabled={isPending} onClick={()=>{reviewedMove.reset();setManageMode("view");}}>Cancel</Button>
+                      <Button disabled={isPending||!reviewedMove.ready} onClick={submitReviewedMove}>{isPending?"Working...":"Change unit"}</Button>
+                    </div>
+                  </div>
+                ):null}
 
                 {manageMode === "role" ? (
                   <div className="space-y-4">
