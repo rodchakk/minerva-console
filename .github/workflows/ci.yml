@@ -181,6 +181,7 @@ jobs:
           node --test tests/entry-directory-single-unit-create.test.mjs
           node --test tests/security-auth-runtime.test.mjs tests/entry-unit-reference-import.test.mjs
           node --test tests/entry-resident-unassigned-destination.test.mjs
+          node --test tests/entry-frequent-unit-correction.test.mjs
 
 
   entry-background-worker-safety-tests:
