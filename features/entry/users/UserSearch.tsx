@@ -39,6 +39,8 @@ import { getActivationResidentForUsersAction } from "@/features/entry/activation
 import { EntryDrawerTabs, EntryDrawerSection, EntryDrawerField } from "@/features/entry/components/EntryDrawerTabs";
 import { getGlobalHouseholdMembersAction, type GlobalHouseholdMember } from "@/features/entry/users/householdActions";
 import { moveResidentToUnitAction } from "@/features/entry/communities/residentMoveActions";
+import { previewFrequentUnitChangeAction, applyFrequentUnitChangeAction, type FrequentChangeMode, type FrequentChangeReview } from "./frequentUnitChangeActions";
+import { FrequentAuthorizationReview } from "./FrequentAuthorizationReview";
 import {
   getGlobalUserManagementContextAction,
   searchUsersAction,
@@ -59,7 +61,7 @@ import {
 } from "@/features/entry/passwordPolicy";
 
 type ResultFilter = "all" | "users" | "units" | "RESIDENT" | "ADMIN" | "GUARD" | "inactive" | "pending";
-type ManageMode = "view" | "edit" | "role" | "unit" | "password" | "status";
+type ManageMode = "view" | "edit" | "role" | "unit" | "password" | "status" | "repair";
 type EditableCommunityRole = "ADMIN" | "RESIDENT";
 type PasswordResetMode = "quick" | "email";
 const UNASSIGNED_DESTINATION = "__unassigned__";
@@ -227,6 +229,12 @@ export function UserSearch() {
   const [roleDraft, setRoleDraft] =
     useState<EditableCommunityRole>("RESIDENT");
   const [unitDraft, setUnitDraft] = useState("");
+  const [unitReason, setUnitReason] = useState<"relocation" | "correction" | null>(null);
+  const [correctionReason, setCorrectionReason] = useState("");
+  const [sameUnitConfirmed, setSameUnitConfirmed] = useState(false);
+  const [authorizationReview, setAuthorizationReview] = useState<{key:string; result:FrequentChangeReview} | null>(null);
+  const [repairReview, setRepairReview] = useState<{key:string; result:FrequentChangeReview} | null>(null);
+  const [reviewRevision, setReviewRevision] = useState(0);
   const [houses, setHouses] = useState<GlobalUserHouseOption[]>([]);
   const [contextLoading, setContextLoading] = useState(false);
   const [password, setPassword] = useState("");
@@ -274,6 +282,41 @@ export function UserSearch() {
         : null,
     [results, selectedKey, openedAccount, overrides],
   );
+
+  const reviewCommunity = selectedUser?.communityId ?? "";
+  const reviewUser = selectedUser?.id ?? "";
+  const reviewSource = selectedUser?.houseId ?? "";
+  const reviewEligible = selectedUser?.source === "account" && (selectedUser.role === "ADMIN" || selectedUser.role === "RESIDENT") && Boolean(reviewSource);
+  const reviewMode: FrequentChangeMode | null = manageMode === "repair" ? "repair" : manageMode === "unit" && unitDraft !== UNASSIGNED_DESTINATION && unitDraft !== reviewSource && unitDraft ? unitReason : null;
+  const reviewTarget = manageMode === "repair" ? reviewSource : unitDraft;
+  const reviewKey = JSON.stringify([reviewCommunity,reviewUser,reviewSource,reviewTarget,reviewMode,reviewRevision]);
+  const repairKey = JSON.stringify([reviewCommunity,reviewUser,reviewSource,reviewRevision]);
+  const currentReview = authorizationReview?.key === reviewKey ? authorizationReview.result : null;
+  const currentRepair = repairReview?.key === repairKey ? repairReview.result : null;
+  useEffect(() => {
+    if (!reviewEligible || !reviewMode || !reviewTarget) return;
+    let live = true;
+    previewFrequentUnitChangeAction({communityId:reviewCommunity,userId:reviewUser,sourceHouseId:reviewSource,targetHouseId:reviewTarget,mode:reviewMode})
+      .then(result => {if(live) setAuthorizationReview({key:reviewKey,result});})
+      .catch(() => {if(live) setAuthorizationReview({key:reviewKey,result:{success:false,error:"Unable to review affected authorizations."}});});
+    return () => {live=false;};
+  }, [reviewEligible,reviewMode,reviewTarget,reviewCommunity,reviewUser,reviewSource,reviewKey]);
+  useEffect(() => {
+    if (!reviewEligible || !selectedUser?.isActive || manageMode !== "view") return;
+    let live = true;
+    previewFrequentUnitChangeAction({communityId:reviewCommunity,userId:reviewUser,sourceHouseId:reviewSource,targetHouseId:reviewSource,mode:"repair"})
+      .then(result => {if(live) setRepairReview({key:repairKey,result});})
+      .catch(() => {if(live) setRepairReview({key:repairKey,result:{success:false,error:"Repair review unavailable."}});});
+    return () => {live=false;};
+  }, [reviewEligible,selectedUser?.isActive,manageMode,reviewCommunity,reviewUser,reviewSource,repairKey]);
+  const correctionReady = reviewMode === "relocation" || (sameUnitConfirmed && correctionReason.trim().length >= 5);
+  const reviewedChangeReady = Boolean(currentReview?.success && !currentReview.blocked && currentReview.snapshot && correctionReady);
+  function resetUnitReview() {
+    setUnitReason(null);
+    setSameUnitConfirmed(false);
+    setCorrectionReason("");
+    setAuthorizationReview(null);
+  }
 
   const connectionCommunity = selectedUser?.communityId;
   const connectionHouse = selectedUser?.houseId;
@@ -364,6 +407,7 @@ export function UserSearch() {
     setDraft({ fullName: user.fullName, phone: user.phone });
     setRoleDraft(user.role === "ADMIN" ? "ADMIN" : "RESIDENT");
     setUnitDraft(user.houseId);
+    resetUnitReview();
     setPassword("");
     setConfirmPassword("");
     setPasswordResetMode("quick");
@@ -486,6 +530,28 @@ export function UserSearch() {
     });
   }
 
+  function submitAuthorizationRepair() {
+    if (!selectedUser || manageMode !== "repair" || !reviewedChangeReady || !currentReview?.snapshot) return;
+    setError(null);
+    setMessage(null);
+    startTransition(async () => {
+      const result = await applyFrequentUnitChangeAction({
+        communityId:selectedUser.communityId,userId:selectedUser.id,sourceHouseId:selectedUser.houseId,targetHouseId:selectedUser.houseId,
+        mode:"repair",snapshot:currentReview.snapshot!,confirmed:sameUnitConfirmed,reason:correctionReason,
+      });
+      if (!result.success) {
+        setError(result.error ?? "Repair failed.");
+        setReviewRevision(v => v+1);
+        return;
+      }
+      setMessage(`${result.preserved ?? 0} authorization(s) repaired. Existing QR/PIN and access history were preserved.`);
+      setReviewRevision(v => v+1);
+      resetUnitReview();
+      setManageMode("view");
+      router.refresh();
+    });
+  }
+
   function submitUnitChange() {
     if (!selectedUser) return;
     setError(null);
@@ -535,15 +601,25 @@ export function UserSearch() {
       return;
     }
 
+    if (reviewEligible && (!reviewedChangeReady || !reviewMode || !currentReview?.snapshot)) {
+      setError("Review the affected authorizations and confirm the change reason.");
+      return;
+    }
     startTransition(async () => {
-      const result = await setCommunityUserUnitAction({
-        communityId: selectedUser.communityId,
-        houseId: unitDraft,
-        userId: selectedUser.id,
-      });
+      const result = reviewEligible && reviewMode && currentReview?.snapshot
+        ? await applyFrequentUnitChangeAction({
+          communityId:selectedUser.communityId,userId:selectedUser.id,sourceHouseId:selectedUser.houseId,targetHouseId:unitDraft,
+          mode:reviewMode,snapshot:currentReview.snapshot,confirmed:sameUnitConfirmed,reason:reviewMode==="relocation" ? "Resident relocation" : correctionReason,
+        })
+        : await setCommunityUserUnitAction({
+          communityId: selectedUser.communityId,
+          houseId: unitDraft,
+          userId: selectedUser.id,
+        });
 
       if (!result.success) {
         setError(result.error ?? "Could not change this account unit.");
+        setReviewRevision(v => v+1);
         return;
       }
 
@@ -559,6 +635,8 @@ export function UserSearch() {
           ? "Resident assigned to a unit. Reactivate the account separately when authorized."
           : `Unit changed to ${result.houseLabel ?? selectedHouse.label}.`,
       );
+      setReviewRevision(v => v+1);
+      resetUnitReview();
       setManageMode("view");
       const members = await getGlobalHouseholdMembersAction(selectedUser.communityId, unitDraft);
       if (members.success) {
@@ -1080,6 +1158,7 @@ export function UserSearch() {
                           type="button"
                           onClick={() => {
                             setUnitDraft(selectedUser.houseId);
+                            resetUnitReview();
                             setManageMode("unit");
                             setError(null);
                             setMessage(null);
@@ -1091,6 +1170,14 @@ export function UserSearch() {
                             <Home className="size-3.5 text-[#BEB4FF]" aria-hidden />
                             {contextLoading ? "Loading units..." : "Change unit"}
                           </span>
+                          <ChevronRight className="size-3.5 text-[#8F879D]" aria-hidden />
+                        </button>
+                      ) : null}
+
+                      {currentRepair?.success && (currentRepair.rows?.length ?? 0) > 0 ? (
+                        <button type="button" className={entryButtonClass("secondary","w-full justify-between px-3.5")}
+                          onClick={() => {resetUnitReview();setManageMode("repair");setError(null);setMessage(null);}}>
+                          <span className="flex items-center gap-2"><ShieldCheck className="size-3.5 text-[#BEB4FF]" aria-hidden /> Repair authorizations ({currentRepair.rows?.length})</span>
                           <ChevronRight className="size-3.5 text-[#8F879D]" aria-hidden />
                         </button>
                       ) : null}
@@ -1348,7 +1435,7 @@ export function UserSearch() {
                     <FieldLabel>Unit *</FieldLabel>
                     <select
                       value={unitDraft}
-                      onChange={(event) => setUnitDraft(event.target.value)}
+                      onChange={(event) => {setUnitDraft(event.target.value);resetUnitReview();}}
                       className="h-10 w-full rounded-md border border-[#141119] bg-[#2E2936] px-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#7553FF]"
                     >
                       <option value="">Select unit</option>
@@ -1360,6 +1447,12 @@ export function UserSearch() {
                       ))}
                     </select>
                   </label>
+
+                  {reviewEligible && unitDraft && unitDraft !== reviewSource && unitDraft !== UNASSIGNED_DESTINATION ? (
+                    <FrequentAuthorizationReview mode={unitReason} onModeChange={mode => {setUnitReason(mode);setSameUnitConfirmed(false);setCorrectionReason("");}}
+                      review={currentReview} reason={correctionReason} onReasonChange={setCorrectionReason}
+                      confirmed={sameUnitConfirmed} onConfirmedChange={setSameUnitConfirmed} disabled={isPending} />
+                  ) : null}
 
                   {unitDraft === UNASSIGNED_DESTINATION ? (
                     <div className="rounded-lg border border-amber-400/20 bg-amber-500/[0.07] px-3.5 py-3 text-xs leading-5 text-amber-100">
@@ -1384,10 +1477,24 @@ export function UserSearch() {
                       type="button"
                       className={entryButtonClass("primary")}
                       onClick={submitUnitChange}
-                      disabled={isPending || !unitDraft || unitDraft === selectedUser.houseId}
+                      disabled={isPending || !unitDraft || unitDraft === selectedUser.houseId || (reviewEligible && unitDraft !== UNASSIGNED_DESTINATION && !reviewedChangeReady)}
                     >
                       {isPending ? "Updating..." : unitDraft === UNASSIGNED_DESTINATION ? "Unassign resident" : "Change unit"}
                     </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {manageMode === "repair" ? (
+                <div className="space-y-4">
+                  <div><p className="text-sm font-semibold text-white">Repair authorizations</p>
+                    <p className="mt-1 text-xs leading-5 text-[#A9A3B2]">Review authorizations left on former units. Only correct records for the same physical residence. Current unit: {selectedUser.houseLabel}.</p>
+                  </div>
+                  <FrequentAuthorizationReview mode="repair" review={currentReview} reason={correctionReason} onReasonChange={setCorrectionReason}
+                    confirmed={sameUnitConfirmed} onConfirmedChange={setSameUnitConfirmed} disabled={isPending}/>
+                  <div className="flex justify-end gap-2 border-t border-[#141119] pt-4">
+                    <button type="button" className={entryButtonClass("secondary")} disabled={isPending} onClick={() => setManageMode("view")}>Cancel</button>
+                    <button type="button" className={entryButtonClass("primary")} disabled={isPending || !reviewedChangeReady || !currentReview?.rows?.length} onClick={submitAuthorizationRepair}> {isPending ? "Repairing..." : "Repair authorizations"}</button>
                   </div>
                 </div>
               ) : null}
