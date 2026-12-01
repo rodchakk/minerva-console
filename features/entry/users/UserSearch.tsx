@@ -1,5 +1,6 @@
 "use client";
 
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import { GlobalUnitDrawer } from "./GlobalUnitDrawer";
 import { DirectoryCriticalActions } from "./DirectoryCriticalActions";
@@ -106,10 +107,10 @@ function formatDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return date.toLocaleString("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
-  });
+  }).format(date);
 }
 
 function initials(name: string) {
@@ -299,6 +300,7 @@ export function UserSearch() {
     if(state.query){const data=new FormData();data.set("query",state.query);startTransition(()=>formAction(data));}
     router.refresh();
   }
+
   const connectionCommunity = selectedUser?.communityId;
   const connectionHouse = selectedUser?.houseId;
   const connectionKey = JSON.stringify([connectionCommunity,connectionHouse,unitRevision]);

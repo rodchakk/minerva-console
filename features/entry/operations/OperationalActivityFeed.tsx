@@ -1,5 +1,6 @@
 "use client";
 
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type {
@@ -54,7 +55,7 @@ function formatRelativeTime(value: string) {
     return `${days}d ago`;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     month: "short",
     day: "numeric",
   }).format(date);

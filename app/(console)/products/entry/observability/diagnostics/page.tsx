@@ -1,3 +1,4 @@
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import { AlertTriangle, FileJson, History, RefreshCw, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -29,7 +30,7 @@ function formatDateTime(value: string | null) {
   if (!value) return "Not recorded";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Not recorded";
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",

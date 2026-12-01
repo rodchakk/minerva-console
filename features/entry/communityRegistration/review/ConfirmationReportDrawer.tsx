@@ -1,5 +1,6 @@
 "use client";
 
+import { consoleDateTimeFormatter } from "@/lib/consoleDateTime";
 import { useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -31,7 +32,7 @@ function formatDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("es-HN", {
+  return consoleDateTimeFormatter("es-HN", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);

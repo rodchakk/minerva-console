@@ -49,7 +49,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: ENTRY relationships UI and scoped search regressions
-        run: node --test tests/entry-unit-relationships-ui.test.mjs tests/entry-global-unit-search-v3.test.mjs tests/entry-directory-lifecycle-v3.test.mjs tests/entry-directory-review-boundary.test.mjs
+        run: node --test tests/entry-unit-relationships-ui.test.mjs tests/entry-global-unit-search-v3.test.mjs tests/entry-global-user-seeker.test.mjs tests/console-honduras-timezone.test.mjs tests/entry-community-directory-workspace.test.mjs tests/entry-directory-lifecycle-v3.test.mjs tests/entry-directory-review-boundary.test.mjs
 
   entry-facilities-contract-tests:
     name: ENTRY Facilities module toggle regressions
@@ -156,10 +156,6 @@ jobs:
           docker cp supabase/tests/fixtures/entry-unit-rename-after-activation.sql "${{ job.services.postgres.id }}:/tmp/rename-after-activation.sql"
           docker exec -e PGPASSWORD=postgres "${{ job.services.postgres.id }}" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -f /tmp/rename-patch.sql
           docker exec -e PGPASSWORD=postgres "${{ job.services.postgres.id }}" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -f /tmp/rename-after-activation.sql
-          docker cp supabase/tests/candidates/entry_directory_lifecycle_v3.sql "${{ job.services.postgres.id }}:/tmp/entry-directory-lifecycle-v3.sql"
-          docker cp supabase/tests/candidates/entry_directory_lifecycle_lab_adapter.sql "${{ job.services.postgres.id }}:/tmp/entry-directory-lifecycle-lab-adapter.sql"
-          docker cp supabase/tests/fixtures/entry-directory-lifecycle-v3.sql "${{ job.services.postgres.id }}:/tmp/entry-directory-lifecycle-fixture.sql"
-          docker exec -e PGPASSWORD=postgres "${{ job.services.postgres.id }}" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -f /tmp/entry-directory-lifecycle-fixture.sql
 
   auth-outage-recovery-tests:
     name: Auth outage recovery regressions

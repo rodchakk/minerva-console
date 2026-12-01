@@ -219,18 +219,23 @@ export async function manageUnitRelationship(input: {
 
 export async function getUnitRelationshipsAction(communityId: string, unitId: string) {
   await requireSuperadmin();
+  if (!UUID_PATTERN.test(communityId) || !UUID_PATTERN.test(unitId)) {
+    return { enabled: false as const, error: "Invalid community or unit." };
+  }
+
   const db = createAdminClient();
-  const [{ data: setting, error: settingError }, { data: linkRows, error: linksError }, { data: responsibilityRows, error: responsibilitiesError }, unitOptions, peopleOptions] = await Promise.all([
-    db.from("community_settings").select("allow_unit_relationships").eq("community_id", communityId).maybeSingle(),
+  const { data: setting, error: settingError } = await db
+    .from("community_settings").select("allow_unit_relationships").eq("community_id", communityId).maybeSingle();
+  if (settingError) return { enabled: false as const, error: "Unit relationships are unavailable." };
+  if (setting?.allow_unit_relationships !== true) return { enabled: false as const, error: null };
+
+  const [{ data: linkRows, error: linksError }, { data: responsibilityRows, error: responsibilitiesError }, unitOptions, peopleOptions] = await Promise.all([
     db.from("entry_unit_links").select("id,unit_a_id,unit_b_id").eq("community_id", communityId).is("ended_at", null).or(`unit_a_id.eq.${unitId},unit_b_id.eq.${unitId}`),
     db.from("entry_unit_responsibilities").select("id,user_id").eq("community_id", communityId).eq("house_id", unitId).is("ended_at", null),
-    searchRelationshipUnits(communityId),
-    searchCommunityMemberOptions(communityId),
+    queryUnitOptions(db, communityId, ""),
+    queryCommunityMemberOptions(db, communityId, ""),
   ]);
-  if (settingError || linksError || responsibilitiesError) return { enabled: false as const, error: "Unit relationships are unavailable. Check the database migration and try again." };
-  // Keep the new management UI entirely hidden in communities where the
-  // relationship feature is disabled (e.g. Andalucía).
-  if (setting?.allow_unit_relationships !== true) return { enabled: false as const, error: null };
+  if (linksError || responsibilitiesError) return { enabled: false as const, error: "Unit relationships are unavailable." };
 
   const linkedUnitIds = [...new Set((linkRows ?? []).map((row) => String(row.unit_a_id) === unitId ? String(row.unit_b_id) : String(row.unit_a_id)))];
   const responsibleUserIds = [...new Set((responsibilityRows ?? []).map((row) => String(row.user_id)))];

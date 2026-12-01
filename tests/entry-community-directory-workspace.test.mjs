@@ -75,7 +75,7 @@ test("Unit manager supports reusable menu trigger without removing delete protec
   assert.match(source, /wrapperClassName\?: string/);
   assert.match(source, /deleteCommunityUnitsAction/);
   assert.match(source, /Only empty units can be deleted/);
-  assert.match(source, /event\.key === "Escape"/);
+  assert.match(source, /onCancel=\{event => \{ event\.preventDefault\(\); closeManager\(\); \}\}/);
 });
 
 test("Community Directory marks the titular as Primary resident in the drawer", () => {
@@ -106,4 +106,40 @@ test("Units route layout does not render duplicate management chrome", () => {
   assert.doesNotMatch(source, /UnitBulkDeleteManager/);
   assert.doesNotMatch(source, /createClient/);
   assert.match(source, /return children/);
+});
+
+
+test("More opens unit deletion manager outside the dismissible menu", () => {
+  const workspace = read("features/entry/communities/CommunityDirectoryWorkspace.tsx");
+  const manager = read("features/entry/communities/UnitBulkDeleteManager.tsx");
+  const menu = workspace.slice(workspace.indexOf("{moreOpen ? ("), workspace.indexOf("{createdUnitMessage ? ("));
+  assert.match(menu, /setMoreOpen\(false\);\s*setDeleteManagerOpen\(true\)/);
+  assert.doesNotMatch(menu, /<UnitBulkDeleteManager/);
+  assert.match(workspace, /<UnitBulkDeleteManager[\s\S]*?open=\{deleteManagerOpen\}[\s\S]*?onOpenChange=\{setDeleteManagerOpen\}[\s\S]*?hideTrigger/);
+  assert.match(manager, /const open = controlledOpen \?\? internalOpen/);
+  assert.match(manager, /onOpenChange\?\.\(next\)/);
+  assert.match(manager, /role="dialog" aria-modal="true"/);
+  assert.doesNotMatch(manager, /window\.confirm/);
+  assert.match(manager, /role="alertdialog"/);
+  assert.match(manager, /deleteCommunityUnitsAction\(\{ communityId, houseIds \}\)/);
+});
+
+
+test("approved unit deletion modal has stable dimensions, semantic feedback and explicit confirmation", () => {
+  const source = read("features/entry/communities/UnitBulkDeleteManager.tsx");
+  assert.match(source, /max-w-\[780px\]/);
+  assert.match(source, /max-w-\[450px\]/);
+  assert.match(source, /bg-\[#24202B\]/);
+  assert.match(source, /bg-\[#3B252F\]/);
+  assert.match(source, /feedback.kind === "success"/);
+  assert.doesNotMatch(source, /message\.includes/);
+  const request = source.slice(source.indexOf("function requestDeletion"),source.indexOf("function confirmDeletion"));
+  assert.match(request, /setConfirmation\(targets.map/);
+  assert.doesNotMatch(request, /deleteCommunityUnitsAction/);
+  const confirm = source.slice(source.indexOf("function confirmDeletion"),source.indexOf("  if (!open &&"));
+  assert.match(confirm, /confirmation.map\(unit => unit.id\)/);
+  assert.match(confirm, /deleteCommunityUnitsAction\(\{ communityId, houseIds \}\)/);
+  assert.match(confirm, /submitting.current = true/);
+  assert.match(confirm, /result.deletedCount !== houseIds.length/);
+  assert.match(source, /confirmCancelRef.current\?\.focus\(\)/);
 });

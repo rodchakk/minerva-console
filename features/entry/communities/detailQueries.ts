@@ -1,3 +1,4 @@
+import { consoleDateTimeFormatter, formatConsoleCalendarDate } from "@/lib/consoleDateTime";
 import "server-only";
 
 import { matchesDirectorySearch } from "@/features/entry/communities/directorySearch";
@@ -216,7 +217,7 @@ function formatDateTime(value: string) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -233,9 +234,7 @@ function formatDate(value: string) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-  }).format(date);
+  return formatConsoleCalendarDate(value);
 }
 
 function formatTime(value: string) {
@@ -253,7 +252,7 @@ function formatTime(value: string) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return consoleDateTimeFormatter("en-US", {
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
