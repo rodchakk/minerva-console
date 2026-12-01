@@ -32,6 +32,11 @@ export async function applyFrequentUnitChangeAction(input:Input & {snapshot:stri
   if(error) return {success:false,error:error.message};
   if(data?.ok!==true) return {success:false,error:"Unit change was not confirmed."};
   revalidatePath("/products/entry/users");
+  revalidatePath("/products/entry/activation");
+  revalidatePath(`/field/entry/communities/${input.communityId}`);
+  revalidatePath(`/field/entry/communities/${input.communityId}/people`);
+  revalidatePath(`/field/entry/communities/${input.communityId}/people/units/${input.sourceHouseId}`);
+  revalidatePath(`/field/entry/communities/${input.communityId}/people/units/${input.targetHouseId}`);
   revalidatePath(`/products/entry/communities/${input.communityId}`);
   revalidatePath(`/products/entry/communities/${input.communityId}/users`);
   revalidatePath(`/products/entry/communities/${input.communityId}/units`);
