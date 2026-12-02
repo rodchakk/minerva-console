@@ -15,7 +15,7 @@ begin
 end $$;
 revoke all on function entry_lifecycle_private.require_actor() from public,anon,authenticated,service_role;
 
--- Lock all public UUID-bearing tables (and storage.objects when installed) before
+-- Lock all public UUID-bearing tables, known private closure evidence and storage.objects before
 -- destructive work. NOWAIT avoids blocking the gate; contention fails closed.
 -- This is deliberately conservative, pending realistic workload/lock testing.
 create or replace function entry_lifecycle_private.lock_reference_tables()
@@ -27,7 +27,7 @@ begin
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     join pg_attribute a on a.attrelid=c.oid
     where c.relkind in ('r','p') and a.attnum>0 and not a.attisdropped
-      and ((n.nspname='public' and a.atttypid='uuid'::regtype) or (n.nspname='storage' and c.relname='objects'))
+      and ((a.atttypid='uuid'::regtype and (n.nspname='public' or (n.nspname='entry_internal' and c.relname in ('visit_admin_closures_v1','visit_additional_closures_v1')))) or (n.nspname='storage' and c.relname='objects'))
     order by n.nspname,c.relname
   loop
     execute format('lock table %I.%I in share row exclusive mode nowait',r.nspname,r.relname);
@@ -46,7 +46,7 @@ begin
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     join pg_attribute a on a.attrelid=c.oid
     where c.relkind in ('r','p') and a.attnum>0 and not a.attisdropped
-      and a.atttypid='uuid'::regtype and (n.nspname='public' or (n.nspname='storage' and c.relname='objects'))
+      and a.atttypid='uuid'::regtype and (n.nspname='public' or (n.nspname='entry_internal' and c.relname in ('visit_admin_closures_v1','visit_additional_closures_v1')) or (n.nspname='storage' and c.relname='objects'))
     order by n.nspname,c.relname,a.attname
   loop
     if (r.nspname||'.'||r.relname||'.'||r.attname) = any(p_skip) then continue; end if;
@@ -279,6 +279,26 @@ begin
 end $$;
 revoke all on function entry_lifecycle_private.protect_archived_origin() from public,anon,authenticated,service_role;
 
+-- Administrative timeout is not a confirmed physical exit. Include inactive
+-- and revoked frequent grants and fail closed on mismatched physical movements.
+create or replace function entry_lifecycle_private.has_unresolved_frequent_movements(p_community uuid,p_user uuid)
+returns boolean language plpgsql stable security invoker set search_path=pg_catalog,public,pg_temp as $$
+begin
+ return exists (
+  select 1 from public.authorized_frequent_visitors a
+  cross join lateral (
+   select count(*) filter(where l.action::text='CHECK_IN') as ins,
+    count(*) filter(where l.action::text='CHECK_OUT') as outs,
+    max(l.action_at) filter(where l.action::text='CHECK_IN') as last_in,
+    max(l.action_at) filter(where l.action::text='CHECK_OUT') as last_out
+   from public.entry_logs l where l.frequent_visitor_id=a.id
+  ) s
+  where a.community_id=p_community and a.created_by=p_user
+  and (s.ins<>s.outs or (s.last_in is not null and (s.last_out is null or s.last_in>s.last_out)))
+ );
+end $$;
+revoke all on function entry_lifecycle_private.has_unresolved_frequent_movements(uuid,uuid) from public,anon,authenticated,service_role;
+
 create or replace function entry_lifecycle_private.transfer_resident(p_origin uuid,p_destination uuid,p_house_id uuid,p_user_id uuid,p_confirmation text)
 returns boolean language plpgsql security invoker set search_path=pg_catalog,public,pg_temp as $$
 declare actor uuid; origin_membership uuid; origin_house uuid; affected integer;
@@ -309,6 +329,7 @@ begin
      exists(select 1 from public.visit_group_members m join public.visit_groups g on g.id=m.visit_group_id where g.community_id=p_origin and g.created_by=p_user_id and m.checked_in_at is not null and m.checked_out_at is null) then
     raise exception 'Finish visits currently inside before transfer' using errcode='55000';
   end if;
+  if entry_lifecycle_private.has_unresolved_frequent_movements(p_origin,p_user_id) then raise exception 'Resolve physical frequent access movements before transfer' using errcode='55000'; end if;
   if exists(select 1 from public.facility_reservations where community_id=p_origin and resident_user_id=p_user_id and status in ('PENDING','APPROVED') and end_at>now()) then
     raise exception 'Resolve pending or upcoming reservations before transfer' using errcode='55000';
   end if;
@@ -318,7 +339,7 @@ begin
   -- community. Cancel only outstanding access rights, not history.
   update public.visit_passes set status='INVALIDATED',cancelled_at=now(),cancelled_by=actor where community_id=p_origin and created_by=p_user_id and status::text in ('ACTIVE','SCHEDULED');
   update public.visit_groups set is_active=false,cancelled_at=coalesce(cancelled_at,now()),cancelled_by=coalesce(cancelled_by,actor),updated_at=now() where community_id=p_origin and created_by=p_user_id and is_active=true and status<>'CLOSED';
-  update public.authorized_frequent_visitors set is_active=false,revoked_at=coalesce(revoked_at,now()),revoked_by=coalesce(revoked_by,actor),updated_at=now() where community_id=p_origin and created_by=p_user_id and is_active=true;
+  update public.authorized_frequent_visitors set is_active=false,revoked_at=coalesce(revoked_at,now()),revoked_by=coalesce(revoked_by,(select p.user_id from public.profiles p where p.user_id=actor)),updated_at=now() where community_id=p_origin and created_by=p_user_id and is_active=true;
   update public.user_push_tokens set is_active=false,updated_at=now() where user_id=p_user_id and community_id=p_origin and is_active=true;
   update public.entry_web_push_subscriptions set is_active=false,deactivated_at=now(),updated_at=now() where user_id=p_user_id and is_active=true;
   update public.house_residents set is_active=false,deactivated_by_community=false,updated_at=now() where user_id=p_user_id and community_id=p_origin;

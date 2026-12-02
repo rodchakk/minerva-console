@@ -28,3 +28,9 @@ test("private transfer keeps history and only moves residents",()=>{
   assert.match(sql,/revoke all on function entry_lifecycle_private\.transfer_resident/);
   assert.doesNotMatch(sql,/delete from public\.visit_passes/);
 });
+
+test("coordinated lifecycle protects private closure evidence and outstanding frequent movements",()=>{
+  assert.match(sql,/c\.relname in \('visit_admin_closures_v1','visit_additional_closures_v1'\)/);
+  assert.match(sql,/has_unresolved_frequent_movements\(p_origin,p_user_id\)/);
+  assert.match(sql,/revoked_by=coalesce\(revoked_by,\(select p\.user_id from public\.profiles p where p\.user_id=actor\)\)/);
+});

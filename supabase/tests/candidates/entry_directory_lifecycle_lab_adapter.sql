@@ -10,7 +10,8 @@ begin
     and (select count(*) from public.community_members where user_id=p_user_id and is_active=true)=1
     and not exists(select 1 from public.superadmin_users where user_id=p_user_id)
     and not exists(select 1 from public.console_members where user_id=p_user_id)
-    and not exists(select 1 from public.community_members where user_id=p_user_id and role::text not in ('RESIDENT','UNASSIGNED'));
+    and not exists(select 1 from public.community_members where user_id=p_user_id and role::text not in ('RESIDENT','UNASSIGNED'))
+    and not entry_lifecycle_private.has_unresolved_frequent_movements(p_community_id,p_user_id);
 end $$;
 revoke all on function public.entry_directory_transfer_eligible_lab_v3(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.entry_directory_transfer_eligible_lab_v3(uuid,uuid) to authenticated;

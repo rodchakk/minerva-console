@@ -49,6 +49,7 @@ sql(read("../migrations/20261106090000_entry_unit_relationships_mvp.sql"));
 const fixture=read("./fixtures/entry-directory-lifecycle-v3.sql");
 const ddl=fixture.split("\n").filter(l=>/^(create table public\.|alter table public\.)/.test(l)).join("\n");
 sql(ddl);
+sql(`create schema if not exists entry_internal; create table entry_internal.visit_admin_closures_v1(house_id uuid not null,entry_log_id uuid primary key default gen_random_uuid()); alter table public.authorized_frequent_visitors add constraint lab_revoked_by_profile_fk foreign key(revoked_by) references public.profiles(user_id);`);
 sql(read("./candidates/entry_directory_lifecycle_v3.sql"));
 sql(read("./candidates/entry_directory_lifecycle_lab_adapter.sql"));
 sql(`
@@ -112,7 +113,15 @@ assert.notEqual((await request(path,oldUnused.token)).status,200,"deleted accoun
 assert.ok((await request("/auth/v1/token?grant_type=password",config.ANON_KEY,{email:unused.email,password:unused.password})).status>=400,"deleted credentials fail");
 assert.equal(result(await rpc("entry_directory_delete_unit_v3",adminLogin.token,{p_community_id:origin,p_house_id:empty,p_confirmation:"DELETE"}),"delete empty unit"),true);
 const transfer={p_origin:origin,p_destination:destination,p_house_id:houseB,p_user_id:resident.id,p_confirmation:"TRANSFER"};
+const frequent=randomUUID();
+sql(`insert into public.authorized_frequent_visitors(id,community_id,created_by,is_active) values('${frequent}','${origin}','${resident.id}',true);
+insert into public.entry_logs(frequent_visitor_id,action,action_at) values('${frequent}','CHECK_IN',now()-interval '2 hours');`);
+assert.equal(result(await rpc("entry_directory_transfer_eligible_lab_v3",adminLogin.token,{p_community_id:origin,p_user_id:resident.id}),"open frequent blocks eligibility"),false);
+assert.ok((await rpc("entry_directory_transfer_resident_lab_v3",adminLogin.token,transfer)).status>=400,"open frequent blocks transfer");
+sql(`insert into public.entry_logs(frequent_visitor_id,action) values('${frequent}','CHECK_OUT');`);
 assert.equal(result(await rpc("entry_directory_transfer_resident_lab_v3",adminLogin.token,transfer),"transfer resident"),true);
+assert.equal(sql(`select count(*) from public.authorized_frequent_visitors where id='${frequent}' and community_id='${origin}' and not is_active and revoked_at is not null and revoked_by is null`),"1","Console-only superadmin respects actual revoked_by profile FK");
+assert.equal(sql(`select count(*) from public.entry_logs where frequent_visitor_id='${frequent}'`),"2","physical movement history retained");
 assert.equal(sql(`select count(*) from auth.sessions where user_id='${resident.id}'`),"0");
 assert.equal(sql(`select count(*) from public.lifecycle_test_debts where community_id='${origin}' and balance=500`),"1");
 assert.equal(sql(`select count(*) from public.visit_passes where community_id='${origin}' and created_by='${resident.id}' and status in ('CLOSED','INVALIDATED')`),"2");

@@ -2,13 +2,17 @@
 -- Runs after the existing relationships fixture; never on production.
 create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade);
 \ir /tmp/entry-directory-lifecycle-v3.sql
+create schema if not exists entry_internal;
+create table entry_internal.visit_additional_closures_v1(house_id uuid not null,entry_log_id uuid primary key default gen_random_uuid());
 create table public.lifecycle_test_non_fk_history(id uuid primary key default gen_random_uuid(), unknown_unit_reference uuid);
 create table public.lifecycle_test_destination(id uuid primary key default gen_random_uuid(), linked_house_id uuid references public.houses(id) on delete set null);
 insert into public.houses(id,community_id,house_label) values
 ('20000000-0000-0000-0000-000000000011','10000000-0000-0000-0000-000000000001','Delete test empty'),
 ('20000000-0000-0000-0000-000000000012','10000000-0000-0000-0000-000000000001','Delete test linked'),
 ('20000000-0000-0000-0000-000000000013','10000000-0000-0000-0000-000000000001','Delete test historical'),
-('20000000-0000-0000-0000-000000000014','10000000-0000-0000-0000-000000000001','Delete test destination');
+('20000000-0000-0000-0000-000000000014','10000000-0000-0000-0000-000000000001','Delete test destination'),
+('20000000-0000-0000-0000-000000000015','10000000-0000-0000-0000-000000000001','Private closure evidence');
+insert into entry_internal.visit_additional_closures_v1(house_id) values('20000000-0000-0000-0000-000000000015');
 insert into public.lifecycle_test_non_fk_history(unknown_unit_reference) values('20000000-0000-0000-0000-000000000013');
 insert into public.lifecycle_test_destination(linked_house_id) values('20000000-0000-0000-0000-000000000014');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
@@ -19,6 +23,7 @@ begin
  if public.entry_directory_unit_delete_eligible_v3(c,a) then raise exception 'active link eligible'; end if;
  if public.entry_directory_unit_delete_eligible_v3(c,'20000000-0000-0000-0000-000000000013') then raise exception 'non-FK history eligible'; end if;
  if public.entry_directory_unit_delete_eligible_v3(c,'20000000-0000-0000-0000-000000000014') then raise exception 'SET NULL reference eligible'; end if;
+ if public.entry_directory_unit_delete_eligible_v3(c,'20000000-0000-0000-0000-000000000015') then raise exception 'private closure evidence ignored'; end if;
  if public.entry_directory_unit_delete_eligible_v3('10000000-0000-0000-0000-000000000002',b) then raise exception 'wrong community eligible'; end if;
  begin perform public.entry_directory_delete_unit_v3(c,a,'DELETE'); raise exception 'active link deleted'; exception when sqlstate '55000' then null; end;
  begin perform public.entry_directory_delete_unit_v3(c,a,'yes'); raise exception 'bad confirmation accepted'; exception when invalid_parameter_value then null; end;
@@ -104,6 +109,7 @@ create table public.visit_passes(id uuid primary key default gen_random_uuid(),c
 create table public.visit_groups(id uuid primary key default gen_random_uuid(),community_id uuid not null,created_by uuid not null,is_active boolean not null,status text,cancelled_at timestamptz,cancelled_by uuid,updated_at timestamptz default now());
 create table public.visit_group_members(id uuid primary key default gen_random_uuid(),visit_group_id uuid,checked_in_at timestamptz,checked_out_at timestamptz);
 create table public.authorized_frequent_visitors(id uuid primary key default gen_random_uuid(),community_id uuid,created_by uuid,is_active boolean,revoked_at timestamptz,revoked_by uuid,updated_at timestamptz);
+create table public.entry_logs(id uuid primary key default gen_random_uuid(),frequent_visitor_id uuid,action text not null,action_at timestamptz not null default now());
 create table public.user_push_tokens(id uuid primary key default gen_random_uuid(),user_id uuid,community_id uuid,is_active boolean,updated_at timestamptz);
 create table public.entry_web_push_subscriptions(id uuid primary key default gen_random_uuid(),user_id uuid,is_active boolean,deactivated_at timestamptz,updated_at timestamptz);
 create table public.facility_reservations(id uuid primary key default gen_random_uuid(),community_id uuid,resident_user_id uuid,status text,end_at timestamptz);
@@ -119,6 +125,8 @@ insert into public.lifecycle_test_debts(community_id,community_member_id,balance
 insert into public.visit_passes(community_id,house_id,created_by,status) values
 ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000021','CLOSED'),
 ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000021','ACTIVE');
+insert into public.authorized_frequent_visitors(id,community_id,created_by,is_active) values('40000000-0000-0000-0000-000000000021','10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000021',true);
+insert into public.entry_logs(frequent_visitor_id,action,action_at) values('40000000-0000-0000-0000-000000000021','CHECK_IN',now()-interval '2 hours');
 insert into auth.sessions(id,user_id) values('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000021');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 do $$ declare a uuid:='10000000-0000-0000-0000-000000000001'; b uuid:='10000000-0000-0000-0000-000000000002'; u uuid:='00000000-0000-0000-0000-000000000021';
@@ -126,7 +134,11 @@ begin
  if has_function_privilege('authenticated','entry_lifecycle_private.transfer_resident(uuid,uuid,uuid,uuid,text)','EXECUTE') then raise exception 'uncertified transfer is public'; end if;
  begin perform entry_lifecycle_private.transfer_resident(a,b,'20000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000012','TRANSFER'); raise exception 'guard transferred'; exception when sqlstate '55000' then null; end;
  begin perform entry_lifecycle_private.transfer_resident(a,b,'20000000-0000-0000-0000-000000000012',u,'TRANSFER'); raise exception 'wrong unit transferred'; exception when sqlstate '55000' then null; end;
+ begin perform entry_lifecycle_private.transfer_resident(a,b,'20000000-0000-0000-0000-000000000004',u,'TRANSFER'); raise exception 'open frequent visit transferred'; exception when sqlstate '55000' then null; end;
+ insert into public.entry_logs(frequent_visitor_id,action) values('40000000-0000-0000-0000-000000000021','CHECK_OUT');
  if not entry_lifecycle_private.transfer_resident(a,b,'20000000-0000-0000-0000-000000000004',u,'TRANSFER') then raise exception 'transfer failed'; end if;
+ if not exists(select 1 from public.authorized_frequent_visitors where created_by=u and community_id=a and is_active=false and revoked_at is not null) then raise exception 'origin frequent grant not revoked'; end if;
+ if (select count(*) from public.entry_logs where frequent_visitor_id='40000000-0000-0000-0000-000000000021')<>2 then raise exception 'frequent movement evidence altered'; end if;
  if not exists(select 1 from public.community_members where user_id=u and community_id=a and is_active=false) or not exists(select 1 from public.community_members where user_id=u and community_id=b and is_active=true) then raise exception 'membership mismatch'; end if;
  if not exists(select 1 from public.lifecycle_test_debts where community_id=a and balance=100) then raise exception 'debt lost or moved'; end if;
  if not exists(select 1 from public.visit_passes where created_by=u and community_id=a and status='CLOSED') or not exists(select 1 from public.visit_passes where created_by=u and community_id=a and status='INVALIDATED') then raise exception 'pass history incorrect'; end if;
