@@ -138,3 +138,22 @@ assert.equal(result(await request("/rest/v1/emergency_alerts?select=id",adminLog
 assert.equal((await request(path,newResident.token)).status,200,"fresh Storage token works");
 assert.equal(sql(`select count(*) from auth.users where id='${resident.id}'`),"1");
 console.log("PASS: actual Auth users and sessions, deleted-user JWT denial, resident transfer, revoked old access/refresh JWT, restrictive REST origin policy and private Storage session guard. Synthetic ENTRY subset, not full production schema.");
+
+// Exercise the catalog query on the real isolated Supabase platform. No
+// external database, no actual production dump and no persistent lab changes.
+const catalogQuery=read("./candidates/entry_restore_catalog_v2.sql");
+function catalog(extra=""){
+ const output=execFileSync("docker",["exec","-i",container,"psql","-XqAt","-F","\t","-v","ON_ERROR_STOP=1","-U","postgres","-d","postgres"],{input:"BEGIN;\n"+extra+"\n"+catalogQuery+"\nROLLBACK;\n",encoding:"utf8",stdio:["pipe","pipe","pipe"]}).trim();
+ const rows=output.split(/\r?\n/).map(line=>{const [schema_name,kind,count,fingerprint]=line.split("\t");return {schema_name,kind,count:Number(count),fingerprint};});
+ assert.ok(rows.length>=35);
+ assert.ok(rows.every(r=>r.schema_name&&r.kind&&Number.isInteger(r.count)&&r.count>0&&/^[a-f0-9]{64}$/.test(r.fingerprint)));
+ assert.equal(new Set(rows.map(r=>r.schema_name+"/"+r.kind)).size,rows.length);
+ return rows;
+}
+const baselineCatalog=catalog();
+assert.deepEqual(catalog(),baselineCatalog,"stable catalog fingerprints");
+const changes=catalog("CREATE VIEW public.entry_catalog_drift_fixture WITH(security_invoker=true) AS SELECT 1 AS marker;");
+assert.ok(changes.some(x=>x.schema_name==="public"&&x.kind==="view"&&!baselineCatalog.some(y=>y.schema_name===x.schema_name&&y.kind===x.kind&&y.fingerprint===x.fingerprint)),"view drift detected");
+assert.deepEqual(catalog(),baselineCatalog,"rollback restores exact catalog");
+console.log("PASS: SHA-256 catalog drift query stable on actual local Supabase, detects view definition changes and matches after rollback; NOT a hosted backup restore.");
+
