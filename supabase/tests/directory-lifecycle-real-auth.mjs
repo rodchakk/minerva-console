@@ -55,9 +55,9 @@ sql(read("./candidates/entry_directory_lifecycle_lab_adapter.sql"));
 sql(`
 create table public.emergency_alerts(id uuid primary key default gen_random_uuid(),community_id uuid not null,created_by uuid not null);
 grant usage on schema public to authenticated;
-grant select on public.community_members,public.house_residents,public.visit_passes,public.visit_groups,public.visit_group_members,public.authorized_frequent_visitors,public.facility_reservations,public.user_push_tokens,public.emergency_alerts,public.community_messages to authenticated;
+grant select on public.community_members,public.house_residents,public.visit_passes,public.visit_groups,public.visit_group_members,public.authorized_frequent_visitors,public.facility_reservations,public.user_push_tokens,public.entry_logs,public.emergency_alerts,public.community_messages to authenticated;
 do $$ declare t text; begin
- foreach t in array array['community_members','house_residents','visit_passes','visit_groups','visit_group_members','authorized_frequent_visitors','facility_reservations','user_push_tokens','emergency_alerts','community_messages'] loop
+ foreach t in array array['community_members','house_residents','visit_passes','visit_groups','visit_group_members','authorized_frequent_visitors','facility_reservations','user_push_tokens','entry_logs','emergency_alerts','community_messages'] loop
    execute format('alter table public.%I enable row level security',t);
    -- Intentionally permissive fixture baseline to test the restrictive gate.
    execute format('create policy synthetic_read on public.%I for select to authenticated using (true)',t);
@@ -115,10 +115,10 @@ assert.equal(result(await rpc("entry_directory_delete_unit_v3",adminLogin.token,
 const transfer={p_origin:origin,p_destination:destination,p_house_id:houseB,p_user_id:resident.id,p_confirmation:"TRANSFER"};
 const frequent=randomUUID();
 sql(`insert into public.authorized_frequent_visitors(id,community_id,created_by,is_active) values('${frequent}','${origin}','${resident.id}',true);
-insert into public.entry_logs(frequent_visitor_id,action,action_at) values('${frequent}','CHECK_IN',now()-interval '2 hours');`);
+insert into public.entry_logs(community_id,frequent_visitor_id,action,action_at) values('${origin}','${frequent}','CHECK_IN',now()-interval '2 hours');`);
 assert.equal(result(await rpc("entry_directory_transfer_eligible_lab_v3",adminLogin.token,{p_community_id:origin,p_user_id:resident.id}),"open frequent blocks eligibility"),false);
 assert.ok((await rpc("entry_directory_transfer_resident_lab_v3",adminLogin.token,transfer)).status>=400,"open frequent blocks transfer");
-sql(`insert into public.entry_logs(frequent_visitor_id,action) values('${frequent}','CHECK_OUT');`);
+sql(`insert into public.entry_logs(community_id,frequent_visitor_id,action) values('${origin}','${frequent}','CHECK_OUT');`);
 assert.equal(result(await rpc("entry_directory_transfer_resident_lab_v3",adminLogin.token,transfer),"transfer resident"),true);
 assert.equal(sql(`select count(*) from public.authorized_frequent_visitors where id='${frequent}' and community_id='${origin}' and not is_active and revoked_at is not null and revoked_by is null`),"1","Console-only superadmin respects actual revoked_by profile FK");
 assert.equal(sql(`select count(*) from public.entry_logs where frequent_visitor_id='${frequent}'`),"2","physical movement history retained");

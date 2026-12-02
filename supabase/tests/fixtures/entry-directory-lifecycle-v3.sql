@@ -109,7 +109,7 @@ create table public.visit_passes(id uuid primary key default gen_random_uuid(),c
 create table public.visit_groups(id uuid primary key default gen_random_uuid(),community_id uuid not null,created_by uuid not null,is_active boolean not null,status text,cancelled_at timestamptz,cancelled_by uuid,updated_at timestamptz default now());
 create table public.visit_group_members(id uuid primary key default gen_random_uuid(),visit_group_id uuid,checked_in_at timestamptz,checked_out_at timestamptz);
 create table public.authorized_frequent_visitors(id uuid primary key default gen_random_uuid(),community_id uuid,created_by uuid,is_active boolean,revoked_at timestamptz,revoked_by uuid,updated_at timestamptz);
-create table public.entry_logs(id uuid primary key default gen_random_uuid(),frequent_visitor_id uuid,action text not null,action_at timestamptz not null default now());
+create table public.entry_logs(id uuid primary key default gen_random_uuid(),community_id uuid,frequent_visitor_id uuid,action text not null,action_at timestamptz not null default now());
 create table public.user_push_tokens(id uuid primary key default gen_random_uuid(),user_id uuid,community_id uuid,is_active boolean,updated_at timestamptz);
 create table public.entry_web_push_subscriptions(id uuid primary key default gen_random_uuid(),user_id uuid,is_active boolean,deactivated_at timestamptz,updated_at timestamptz);
 create table public.facility_reservations(id uuid primary key default gen_random_uuid(),community_id uuid,resident_user_id uuid,status text,end_at timestamptz);
