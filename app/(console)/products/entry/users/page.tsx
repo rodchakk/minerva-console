@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { entryButtonClass } from "@/components/ui/entryButtonStyles";
 import { Rubik } from "next/font/google";
 import { UserSearch } from "@/features/entry/users/UserSearch";
 import { cn } from "@/lib/supabase/utils";
@@ -38,6 +40,7 @@ export default async function EntryUsersPage(
           </p>
         </div>
       </section>
+      {process.env.VERCEL_ENV === "preview" && <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-violet-400/25 bg-violet-500/10 p-3"><div><p className="text-sm font-semibold text-white">Interactive V3 review</p><p className="mt-1 text-xs text-[#BEB4FF]">This directory is read-only. Test Critical actions with fictional accounts and units in the demo.</p></div><Link href="/products/entry/directory-review" className={entryButtonClass("primary")}>Open interactive demo</Link></section>}
       <UserSearch />
     </div>
   );

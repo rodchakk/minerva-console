@@ -1,0 +1,53 @@
+{
+  "captured_at_utc": "2026-12-02",
+  "project": "ENTRY",
+  "status": "OBSERVED_ONLY_NOT_CERTIFIED",
+  "note": "Do not replace certified backup baseline. Compare full restored schema and attribute all changes before any release.",
+  "fingerprints": [
+    {
+      "kind": "column",
+      "count": 1128,
+      "fingerprint": "4c31699e8a648a04dea5cd3465baf524"
+    },
+    {
+      "kind": "constraint",
+      "count": 605,
+      "fingerprint": "c2d0a9f9fe5efecf8f365b3dc3196768"
+    },
+    {
+      "kind": "enum",
+      "count": 54,
+      "fingerprint": "4f70a8bca69680a7b0dd866837e93ad1"
+    },
+    {
+      "kind": "function",
+      "count": 691,
+      "fingerprint": "740c42bf1f197d73a2f2eb24c5d9f781"
+    },
+    {
+      "kind": "index",
+      "count": 393,
+      "fingerprint": "5d1df8153d3d8f27af48be1fb2fd182b"
+    },
+    {
+      "kind": "policy",
+      "count": 142,
+      "fingerprint": "60aa314d7185b4299d4d80d2cdccca55"
+    },
+    {
+      "kind": "publication",
+      "count": 10,
+      "fingerprint": "168f17f4c85b2ad9019dd29dd6918a26"
+    },
+    {
+      "kind": "table",
+      "count": 90,
+      "fingerprint": "0f2f32f33e30dd1bd16dcb951fe2b9db"
+    },
+    {
+      "kind": "trigger",
+      "count": 90,
+      "fingerprint": "355c6d7b726dca41b96adad3edc7af99"
+    }
+  ]
+}
