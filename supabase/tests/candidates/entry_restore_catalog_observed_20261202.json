@@ -1,0 +1,339 @@
+{
+  "status": "OBSERVED_ONLY_NOT_CERTIFIED",
+  "project": "ENTRY",
+  "captured_at_utc": "2026-12-02",
+  "server_major": 17,
+  "method": "Catalog only, canonical search_path pg_catalog. Fresh backup cut requires fresh matching manifest.",
+  "fingerprints": [
+    {
+      "schema_name": "auth",
+      "kind": "column",
+      "count": 275,
+      "fingerprint": "2ab6ac96d14dd17deb8164171cc64eb3ed59ee8bf126d84811f28f59511f1fcb"
+    },
+    {
+      "schema_name": "auth",
+      "kind": "constraint",
+      "count": 110,
+      "fingerprint": "b7386bcbd181dc6a355b812e1548317b66451736bcb2b0bf794cfb4029b50640"
+    },
+    {
+      "schema_name": "auth",
+      "kind": "enum",
+      "count": 26,
+      "fingerprint": "35cdd411910647186b2a2f192608a33693a8c3e5ca2026a1aafdb73745ff838b"
+    },
+    {
+      "schema_name": "auth",
+      "kind": "function",
+      "count": 4,
+      "fingerprint": "90d8925ffa7f0f091720d31f1de376d4d6a55037cbddd035079486695de37d6d"
+    },
+    {
+      "schema_name": "auth",
+      "kind": "index",
+      "count": 108,
+      "fingerprint": "1ee3bca037af3ba50700a41285ce976b4b2160dc96defdf21f343d38726e2e41"
+    },
+    {
+      "schema_name": "auth",
+      "kind": "relation",
+      "count": 28,
+      "fingerprint": "bcaec0a82a922790cf3c74ef06421dbd7ec16a30ea819f69a0290467e06076a6"
+    },
+    {
+      "schema_name": "auth",
+      "kind": "schema",
+      "count": 1,
+      "fingerprint": "648440ee5b327bbc20ffa916a1093d207a02224e22c1b43828bc7496f4b34d6f"
+    },
+    {
+      "schema_name": "auth",
+      "kind": "sequence",
+      "count": 1,
+      "fingerprint": "881e88b46beeb3b86342a477ea363100bb3a680aaa551e22af8dd0b44c05a12b"
+    },
+    {
+      "schema_name": "auth",
+      "kind": "trigger",
+      "count": 1,
+      "fingerprint": "47f463106c6e230407f0a3165e6b4188d90b7b6ec1259fe4b3a29ae1de14a5c7"
+    },
+    {
+      "schema_name": "entry_internal",
+      "kind": "column",
+      "count": 14,
+      "fingerprint": "916d7a7e4a4c287f0775af0e1f9db3aea0592665198931df4576c00823acc09e"
+    },
+    {
+      "schema_name": "entry_internal",
+      "kind": "constraint",
+      "count": 3,
+      "fingerprint": "542dc00acf7c407707a98eaee291e856a93b3195baf34791723582b3f76de0e4"
+    },
+    {
+      "schema_name": "entry_internal",
+      "kind": "function",
+      "count": 2,
+      "fingerprint": "8f35db380f9f8758c693e2c72589951177618d275ec0d4f7dac4d01e0b7829e1"
+    },
+    {
+      "schema_name": "entry_internal",
+      "kind": "index",
+      "count": 2,
+      "fingerprint": "dd66d07f4027f2dcee97540f7d778c70fd277c2e3a1f6b7fceeeb57df4e3db10"
+    },
+    {
+      "schema_name": "entry_internal",
+      "kind": "relation",
+      "count": 2,
+      "fingerprint": "515f720643e2a289fc1f7e65483323d80fa684f55472eb787b513f64339dd7a3"
+    },
+    {
+      "schema_name": "entry_internal",
+      "kind": "schema",
+      "count": 1,
+      "fingerprint": "11fa7dfaedc68489f536b887a70b58a3b479736e7b2ee16c21d6f6ca50eaf48c"
+    },
+    {
+      "schema_name": "platform",
+      "kind": "api_membership",
+      "count": 8,
+      "fingerprint": "71a49d4a122117d4e912bdb4a507cd3895b5f7e24dc24d9e60b5ac7f27b12385"
+    },
+    {
+      "schema_name": "platform",
+      "kind": "api_role",
+      "count": 4,
+      "fingerprint": "2aea66aaf85c773a95ecfa9990d0a3c98ad7daebe87d9767d2b01bfe46387a10"
+    },
+    {
+      "schema_name": "platform",
+      "kind": "extension",
+      "count": 9,
+      "fingerprint": "7a1e588739037c11b84ed8700d3136cf3b66c7633ebefabca3a107d107c8fb0d"
+    },
+    {
+      "schema_name": "private",
+      "kind": "column",
+      "count": 26,
+      "fingerprint": "000b1b81c3aa8fbb9cac76ab9eabb872ab6645e560693b98fadc6514bf49e6cb"
+    },
+    {
+      "schema_name": "private",
+      "kind": "constraint",
+      "count": 7,
+      "fingerprint": "4c4c402e0d61cc97c9df8cffe70af2a6a2c187a9cb95fdccf28e9aee57082101"
+    },
+    {
+      "schema_name": "private",
+      "kind": "function",
+      "count": 1,
+      "fingerprint": "480562187d6c1d4c0e10cc2b0de6a93bd3bfc7b4d4d02e57b7b4066b46b02b31"
+    },
+    {
+      "schema_name": "private",
+      "kind": "index",
+      "count": 5,
+      "fingerprint": "9dc570b2281ac66816f201f6375dcf7b1b7dac1347444cb9f9cf8e6390e5c6a3"
+    },
+    {
+      "schema_name": "private",
+      "kind": "relation",
+      "count": 3,
+      "fingerprint": "707c52c8787379945c9e1a66638a484b5cb7bf65cc21df6993eed61ad0cc9c43"
+    },
+    {
+      "schema_name": "private",
+      "kind": "schema",
+      "count": 1,
+      "fingerprint": "7ef2aa6a45755c9ac3755d6706526a3c744126b5c7fa0d7f3026dfa0b3353993"
+    },
+    {
+      "schema_name": "private",
+      "kind": "trigger",
+      "count": 1,
+      "fingerprint": "def607364bd0b3e1a4e089360cd74287c46fc44eb47bb595e5abf1243d28cdb2"
+    },
+    {
+      "schema_name": "public",
+      "kind": "column",
+      "count": 1088,
+      "fingerprint": "2103a9c0caca7cd857280ea50cbeb48a7badffd4862eef3645f5f6b09861001d"
+    },
+    {
+      "schema_name": "public",
+      "kind": "constraint",
+      "count": 595,
+      "fingerprint": "8511e04d5aabd3c874bf84a864490f87de5a447ce1cfdb9c36a6d050b42ae29c"
+    },
+    {
+      "schema_name": "public",
+      "kind": "enum",
+      "count": 54,
+      "fingerprint": "319c3a5f01e3dba6f41dd8a6e064dd4f99b83ff17cb9c480a66de0ef0a561444"
+    },
+    {
+      "schema_name": "public",
+      "kind": "function",
+      "count": 688,
+      "fingerprint": "12554b63a6aefadb6810bc2b47473e8ef302f17bcdfd30bd1a967ccfcd6f6b1d"
+    },
+    {
+      "schema_name": "public",
+      "kind": "index",
+      "count": 386,
+      "fingerprint": "26fd5cdb0eead5ed771560dac8f0a365d7adc91f3b5693eed42a2d20a1398454"
+    },
+    {
+      "schema_name": "public",
+      "kind": "policy",
+      "count": 137,
+      "fingerprint": "ebbeab466682d2f50fe872e1f9bc840bf444e9546d98b5e2af8227ad03f1869c"
+    },
+    {
+      "schema_name": "public",
+      "kind": "publication",
+      "count": 10,
+      "fingerprint": "e485abac4c599068b32ae4e893024c14cf5d10eef9eb0d6a9328a28a307901ba"
+    },
+    {
+      "schema_name": "public",
+      "kind": "relation",
+      "count": 87,
+      "fingerprint": "48337f2eb3d679d361d391c74d35c20f24a3f4433a1eb7f71279be7a9a997afc"
+    },
+    {
+      "schema_name": "public",
+      "kind": "schema",
+      "count": 1,
+      "fingerprint": "53505f321cb58af8efd7d5195a1c181429b177debdcd02705e25c4731f2f77cd"
+    },
+    {
+      "schema_name": "public",
+      "kind": "sequence",
+      "count": 2,
+      "fingerprint": "16d27354f62bdf4c9c77c0d4a7e9142740dbecae800e51979447d8804097b4c4"
+    },
+    {
+      "schema_name": "public",
+      "kind": "trigger",
+      "count": 89,
+      "fingerprint": "ec83b81fb350ce0304ce355dba5cc15c9d6b3616be52067a775d31ac6eef5c7a"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "column",
+      "count": 99,
+      "fingerprint": "4c34b9070ca2fd97333203f58ef992449823024211df448ec02bc1064cf8675c"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "constraint",
+      "count": 19,
+      "fingerprint": "d1545fb1ff1241277edb8356af129eb99c2dcb2d76b204dddbc98f97aa852c06"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "enum",
+      "count": 18,
+      "fingerprint": "e3e93dc3a3d4a75a982c4321e90d0c776e13297ef67fa89911a99ea63cf65d00"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "function",
+      "count": 19,
+      "fingerprint": "5819d7e90ee12cebb01cb9e13d03b86cefb44d642b6beaf431e866642ab98897"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "index",
+      "count": 20,
+      "fingerprint": "03c944c73dd3d79e817733403aeeba6d4dcebb48a8138afd6429342fa61cfc8e"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "publication",
+      "count": 7,
+      "fingerprint": "38c3725c0ac6281b9669c69faf460da5a51325fc8d6eb8e11eb26d1d5527e472"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "relation",
+      "count": 11,
+      "fingerprint": "0e7d224e294b81d3f2c213e4332feb5f99c808428b3afdd6b1a20669a22ba74f"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "schema",
+      "count": 1,
+      "fingerprint": "19473fe059412aa4da6e3d3b0b86d89ed7ca0ab40a28dfeb385509e55af916c7"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "sequence",
+      "count": 1,
+      "fingerprint": "1ccfd7dc45a2c3f733d51fd30d6bff94194f7bbb085d14780448dad99e76292c"
+    },
+    {
+      "schema_name": "realtime",
+      "kind": "trigger",
+      "count": 1,
+      "fingerprint": "270517d25099bd39ac9debc81d8deea7cbe01aca4648144f45d15bf6a130dbe9"
+    },
+    {
+      "schema_name": "storage",
+      "kind": "column",
+      "count": 91,
+      "fingerprint": "dd636616f699d88db6d52cba6fd1fabb777e28b00da017d0061f79c8d036251e"
+    },
+    {
+      "schema_name": "storage",
+      "kind": "constraint",
+      "count": 26,
+      "fingerprint": "a83af9189be4de469f6f0d29293771012fe8e91bc54855e1aa680d4708a5816a"
+    },
+    {
+      "schema_name": "storage",
+      "kind": "enum",
+      "count": 3,
+      "fingerprint": "aa66c8e0ceaf2e4878eb98fa934556063155a479be8a878a575b303e67e38202"
+    },
+    {
+      "schema_name": "storage",
+      "kind": "function",
+      "count": 24,
+      "fingerprint": "310e65046cb6bb7d4cc113a8d104d81ee3d7e8d7ebaa46ab676cea88539c402b"
+    },
+    {
+      "schema_name": "storage",
+      "kind": "index",
+      "count": 27,
+      "fingerprint": "36a3c0488f6e8df7606d76fad5f2459176e0a15c1f8223a09add473ab1e8bf8a"
+    },
+    {
+      "schema_name": "storage",
+      "kind": "policy",
+      "count": 5,
+      "fingerprint": "6dc476608fb67357e482373eed01970fa4716914b83fdd3dc45cd2df0e3e4fde"
+    },
+    {
+      "schema_name": "storage",
+      "kind": "relation",
+      "count": 10,
+      "fingerprint": "22629d3c3f2c848cbcb9d46a1e17155912dd4161e27fbc76897bbe8c12fbca10"
+    },
+    {
+      "schema_name": "storage",
+      "kind": "schema",
+      "count": 1,
+      "fingerprint": "0b5b110ae355e734bb9391bd7b6db7987b8de9653aa0fb949c307155d50aad39"
+    },
+    {
+      "schema_name": "storage",
+      "kind": "trigger",
+      "count": 11,
+      "fingerprint": "2a53750fb59389e7dbed4a80b6b9c2df496a923933bfe9286a774f61169a9982"
+    }
+  ]
+}

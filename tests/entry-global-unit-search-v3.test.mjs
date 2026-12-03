@@ -49,18 +49,19 @@ test("Global Search responsible contact picker uses search without page navigati
   assert.match(panel,/action: "remove_responsible"/);
 });
 
-test("production directory has no critical actions or review route links", () => {
+test("phase 2 stays lab-only while production keeps the approved V3.1 search", () => {
   const page = read("app/(console)/products/entry/users/page.tsx");
-  for (const source of [page, search, drawer, units]) {
-    assert.doesNotMatch(source, /DirectoryCriticalActions|directoryLifecycleActions|directory-review|entry_directory_(delete|transfer)_|Delete (unit|account)|Transfer community/);
-  }
-  for (const path of [
-    "../features/entry/users/directoryLifecycleActions.ts",
-    "../features/entry/users/DirectoryCriticalActions.tsx",
-    "../app/(console)/products/entry/directory-review/page.tsx",
-  ]) {
-    assert.throws(() => readFileSync(new URL(path, import.meta.url)), { code: "ENOENT" });
-  }
+  const lifecycle = read("features/entry/users/directoryLifecycleActions.ts");
+  const review = read("app/(console)/products/entry/directory-review/page.tsx");
+  assert.match(page, /VERCEL_ENV === "preview"/);
+  assert.match(review, /VERCEL_ENV!=="preview"/);
+  assert.match(lifecycle, /ENTRY_DIRECTORY_LIFECYCLE_LAB !== "1"/);
+  assert.match(lifecycle, /getEntryPreviewReadOnlyError\(\)/);
+  assert.match(lifecycle, /VERCEL_ENV === "production"/);
+  assert.match(lifecycle, /"127\.0\.0\.1","localhost","\[::1\]"/);
+  assert.match(search, /consoleDateTimeFormatter/);
+  assert.match(units, /safeSearchQuery/);
+  assert.match(units, /unitMatchScore/);
 });
 
 
