@@ -43,7 +43,10 @@ type InvoiceDocumentCopy = {
   accountType: string;
   paymentCurrency: string;
   instructions: string;
-  account: string;
+  paypalAccount: string;
+  paymentReference: string;
+  paypalReference: string;
+  paypalNote: string;
   paymentLink: string;
   methodTypes: Record<InvoicePaymentInstructionSnapshot["method_type"], string>;
 };
@@ -75,7 +78,10 @@ export const invoiceDocumentCopy: Record<InvoiceDocumentLanguage, InvoiceDocumen
     accountType: "Tipo de cuenta",
     paymentCurrency: "Moneda",
     instructions: "Instrucciones",
-    account: "Cuenta",
+    paypalAccount: "Cuenta PayPal",
+    paymentReference: "Referencia",
+    paypalReference: "Usar el número de factura al pagar",
+    paypalNote: "Pago mediante PayPal.",
     paymentLink: "Enlace de pago",
     methodTypes: { bank_transfer: "Transferencia bancaria", paypal: "PayPal", cash: "Efectivo", other: "Otro" },
   },
@@ -105,7 +111,10 @@ export const invoiceDocumentCopy: Record<InvoiceDocumentLanguage, InvoiceDocumen
     accountType: "Account type",
     paymentCurrency: "Currency",
     instructions: "Instructions",
-    account: "Account",
+    paypalAccount: "PayPal account",
+    paymentReference: "Reference",
+    paypalReference: "Use your invoice number when paying",
+    paypalNote: "Payment via PayPal.",
     paymentLink: "Payment link",
     methodTypes: { bank_transfer: "Bank transfer", paypal: "PayPal", cash: "Cash", other: "Other" },
   },
@@ -161,7 +170,8 @@ export function paymentInstructionPresentation(
     add(copy.accountType, snapshot.account_type);
     add(copy.paymentCurrency, snapshot.currency);
   } else if (snapshot.method_type === "paypal") {
-    add(copy.account, snapshot.paypal_email);
+    add(copy.paypalAccount, snapshot.paypal_email);
+    if (snapshot.paypal_email?.trim()) add(copy.paymentReference, copy.paypalReference);
     add(copy.paymentLink, snapshot.payment_url, true);
     add(copy.paymentCurrency, snapshot.currency);
   } else {
@@ -172,8 +182,9 @@ export function paymentInstructionPresentation(
 
   return {
     heading: snapshot.method_type === "bank_transfer" ? copy.bankInformation : copy.paymentInformation,
-    methodName: snapshot.display_name || copy.methodTypes[snapshot.method_type],
+    methodName: snapshot.method_type === "paypal" ? copy.methodTypes.paypal : snapshot.display_name || copy.methodTypes[snapshot.method_type],
     rows,
+    note: snapshot.method_type === "paypal" && snapshot.paypal_email?.trim() ? copy.paypalNote : null,
   };
 }
 

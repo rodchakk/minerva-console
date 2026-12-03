@@ -364,6 +364,9 @@ function PaymentMethodSelect({
       {includeAutomatic ? <option value="auto">{automaticLabel}</option> : null}
       <option value="default">Owner default</option>
       <option value="none">None</option>
+      {!methods.some((method) => method.method_type === "paypal") ? (
+        <option disabled value="paypal-unconfigured">PayPal (configure in Settings)</option>
+      ) : null}
       {methods.map((method) => (
         <option key={method.id} value={`method:${method.id}`}>
           {paymentMethodLabel(method)}{method.is_default ? " (default)" : ""}
@@ -975,6 +978,9 @@ export function SeshatWorkspace() {
     try {
       if (!session) throw new Error("Please reconnect to Seshat.");
       if (!payload.name) throw new Error("Payment method name is required.");
+      if (payload.method_type === "paypal" && (!payload.paypal_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.paypal_email))) {
+        throw new Error("Enter a valid PayPal receiving email.");
+      }
       const supabase = getSeshatDataClient();
       const response = paymentMethodId
         ? await supabase.from("payment_methods").update(payload).eq("id", paymentMethodId)
@@ -2478,7 +2484,7 @@ function PaymentMethodsSettings({
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-white">Payment Methods</h2>
-          <p className="text-sm text-[var(--text-muted)]">Client-facing instructions used on invoice snapshots.</p>
+          <p className="text-sm text-[var(--text-muted)]">Client-facing instructions used on invoice snapshots. Add and activate PayPal with your receiving email to use it on clients and invoices.</p>
         </div>
         <Button type="button" variant="secondary" onClick={() => setEditingId("new")} className="gap-2">
           <Plus className="h-4 w-4" /> Add
@@ -2562,7 +2568,7 @@ function PaymentMethodForm({
       ) : null}
       {methodType === "paypal" ? (
         <>
-          <Field label="PayPal email" name="paypal_email" type="email" defaultValue={method?.paypal_email} />
+          <Field label="PayPal email" name="paypal_email" type="email" defaultValue={method?.paypal_email} required />
           <Field label="Payment URL" name="payment_url" defaultValue={method?.payment_url} />
           <Field label="Currency" name="currency" defaultValue={method?.currency} />
         </>
