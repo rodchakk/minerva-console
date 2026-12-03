@@ -6,12 +6,12 @@ WITH ns AS (
  WHERE nspname IN ('public','private','entry_internal','entry_lifecycle_private','auth','storage','realtime')
 ), items AS (
  SELECT nspname AS schema_name,'schema' AS kind,nspname AS key,
- jsonb_build_array(pg_get_userbyid(nspowner),coalesce(nspacl::text,''))::text AS def FROM ns
+ jsonb_build_array(pg_get_userbyid(nspowner),coalesce((SELECT string_agg(x::text,',' ORDER BY x::text) FROM unnest(coalesce(nspacl,acldefault('n',nspowner))) AS x),''))::text AS def FROM ns
  UNION ALL
- SELECT n.nspname,'relation',c.relname,jsonb_build_array(c.relkind,pg_get_userbyid(c.relowner),c.relrowsecurity,c.relforcerowsecurity,c.relreplident,coalesce(c.relacl::text,''),coalesce(c.reloptions::text,''))::text
+ SELECT n.nspname,'relation',c.relname,jsonb_build_array(c.relkind,pg_get_userbyid(c.relowner),c.relrowsecurity,c.relforcerowsecurity,c.relreplident,coalesce((SELECT string_agg(x::text,',' ORDER BY x::text) FROM unnest(coalesce(c.relacl,acldefault(CASE WHEN c.relkind='S' THEN 'S'::"char" ELSE 'r'::"char" END,c.relowner))) AS x),''),coalesce(c.reloptions::text,''))::text
  FROM pg_class c JOIN ns n ON n.oid=c.relnamespace WHERE c.relkind IN ('r','p','v','m','S','f')
  UNION ALL
- SELECT n.nspname,'column',c.relname||'.'||a.attname,jsonb_build_array(a.attnum,format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity,a.attgenerated,coalesce(pg_get_expr(d.adbin,d.adrelid),''),coalesce(a.attacl::text,''))::text
+ SELECT n.nspname,'column',c.relname||'.'||a.attname,jsonb_build_array(format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity,a.attgenerated,coalesce(pg_get_expr(d.adbin,d.adrelid),''),coalesce((SELECT string_agg(x::text,',' ORDER BY x::text) FROM unnest(a.attacl) AS x),''))::text
  FROM pg_class c JOIN ns n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid
  LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
  WHERE c.relkind IN ('r','p','v','m','f') AND a.attnum>0 AND NOT a.attisdropped
@@ -29,7 +29,7 @@ WITH ns AS (
  FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid JOIN ns n ON n.oid=c.relnamespace
  UNION ALL
  SELECT n.nspname,'function',p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',
- jsonb_build_array(pg_get_functiondef(p.oid),pg_get_userbyid(p.proowner),coalesce(p.proacl::text,''))::text
+ jsonb_build_array(pg_get_functiondef(p.oid),pg_get_userbyid(p.proowner),coalesce((SELECT string_agg(x::text,',' ORDER BY x::text) FROM unnest(coalesce(p.proacl,acldefault('f',p.proowner))) AS x),''))::text
  FROM pg_proc p JOIN ns n ON n.oid=p.pronamespace WHERE p.prokind IN ('f','p')
  UNION ALL
  SELECT schemaname,'policy',tablename||'.'||policyname,jsonb_build_array(permissive,roles,cmd,qual,with_check)::text
@@ -56,5 +56,5 @@ WITH ns AS (
  OR pg_get_userbyid(roleid) IN ('anon','authenticated','service_role','authenticator')
 )
 SELECT schema_name,kind,count(*)::integer AS count,
- encode(sha256(convert_to(string_agg(key||':'||encode(sha256(convert_to(def,'UTF8')),'hex'),chr(10) ORDER BY key),'UTF8')),'hex') AS fingerprint
+ encode(sha256(convert_to(string_agg(key||':'||encode(sha256(convert_to(def,'UTF8')),'hex'),chr(10) ORDER BY key,encode(sha256(convert_to(def,'UTF8')),'hex')),'UTF8')),'hex') AS fingerprint
 FROM items GROUP BY schema_name,kind ORDER BY schema_name,kind;

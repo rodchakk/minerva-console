@@ -13,6 +13,11 @@ assert.ok(manifestPath,"Supply the manifest captured at the backup cut (JSON); n
 const baseline=JSON.parse(readFileSync(manifestPath,"utf8"));
 assert.equal(baseline.project,"ENTRY");
 assert.equal(baseline.server_major,17);
+assert.equal(
+ baseline.catalog_format,
+ "v3-logical-catalog-deterministic-acl-and-dropped-column-normalization",
+ "Manifest was captured with an older, physically unstable catalog format",
+);
 assert.ok(Array.isArray(baseline.fingerprints)&&baseline.fingerprints.length>=35);
 const query=readFileSync(new URL("../supabase/tests/candidates/entry_restore_catalog_v2.sql",import.meta.url),"utf8");
 const psql=(q)=>execFileSync("psql",["-XqAt","-F","\t","-v","ON_ERROR_STOP=1"],{input:"BEGIN READ ONLY;\n"+q+"\nCOMMIT;\n",encoding:"utf8",env:{...env,PGOPTIONS:"-c default_transaction_read_only=on -c search_path=pg_catalog"},stdio:["pipe","pipe","inherit"]}).trim();
