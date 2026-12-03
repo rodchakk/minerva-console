@@ -4,12 +4,14 @@ on:
     paths:
       - 'features/seshat/**'
       - 'tests/seshat-fx-reporting.test.mjs'
+      - 'tests/seshat-web-mvp.test.mjs'
       - '.github/workflows/seshat-fx-test.yml'
   push:
     branches: [master]
     paths:
       - 'features/seshat/**'
       - 'tests/seshat-fx-reporting.test.mjs'
+      - 'tests/seshat-web-mvp.test.mjs'
 jobs:
   fx-test:
     runs-on: ubuntu-latest
@@ -20,6 +22,6 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/seshat-fx-reporting.test.mjs
+      - run: node --test tests/seshat-fx-reporting.test.mjs tests/seshat-web-mvp.test.mjs
       - run: npx next typegen
       - run: npx tsc --noEmit
