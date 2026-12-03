@@ -116,7 +116,13 @@ export function InvoiceDocument({
       {payment ? (
         <section data-seshat-payment-information className="mt-7 grid grid-cols-[3.5rem_minmax(0,1fr)] gap-4 rounded-md bg-slate-100 px-5 py-4">
           <div className="flex items-start justify-center border-r border-slate-300 pr-4 pt-1 text-slate-600">
-            <PaymentIcon aria-hidden="true" className="h-7 w-7" strokeWidth={1.8} />
+            {invoice.payment_instruction_snapshot?.method_type === "paypal" ? (
+              <svg aria-hidden="true" data-invoice-paypal-icon viewBox="0 0 40 48" className="h-8 w-7 shrink-0">
+                <path fill="#003087" d="M8 2h16q15 0 11 14-3 13-16 13h-5l-3 14H2z" />
+                <path fill="#009cde" d="M17 15h12q13 0 8 14-3 10-14 10h-4l-2 8H9z" />
+                <path fill="#012169" d="M17 15h12q4 0 6 2-4 12-16 12h-5z" />
+              </svg>
+            ) : <PaymentIcon aria-hidden="true" className="h-7 w-7" strokeWidth={1.8} />}
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-slate-900">{payment.heading}</h2>
@@ -133,6 +139,7 @@ export function InvoiceDocument({
                 ))}
               </dl>
             ) : null}
+            {payment.note ? <p className="mt-2 text-xs italic text-slate-600">{payment.note}</p> : null}
           </div>
         </section>
       ) : null}
