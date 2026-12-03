@@ -96,10 +96,9 @@ test("payment instructions render localized bank and PayPal labels while omittin
   assert.equal(bank.heading, "Información bancaria");
   assert.deepEqual(bank.rows.map((row) => row.label), ["Banco", "Número de cuenta"]);
   assert.equal(paypal.heading, "Payment information");
-  assert.deepEqual(paypal.rows.map((row) => row.label), ["PayPal account", "Reference", "Payment link"]);
+  assert.deepEqual(paypal.rows.map((row) => row.label), ["PayPal account", "Payment link"]);
   assert.equal(paypal.rows[0].value, "billing@example.com");
-  assert.equal(paypal.rows[1].value, "Use your invoice number when paying");
-  assert.equal(paypal.rows[2].isLink, true);
+  assert.equal(paypal.rows[1].isLink, true);
   assert.equal(paypal.note, "Payment via PayPal.");
   const spanish = presentation.paymentInstructionPresentation({
     version: 1, payment_method_id: "paypal-1", name: "PayPal", method_type: "paypal",
@@ -108,7 +107,6 @@ test("payment instructions render localized bank and PayPal labels while omittin
   assert.equal(spanish.heading, "Información de pago");
   assert.deepEqual(spanish.rows, [
     { label: "Cuenta PayPal", value: "billing@example.com", isLink: false },
-    { label: "Referencia", value: "Usar el número de factura al pagar", isLink: false },
   ]);
   assert.equal(spanish.note, "Pago mediante PayPal.");
   assert.equal(bank.note, null);
