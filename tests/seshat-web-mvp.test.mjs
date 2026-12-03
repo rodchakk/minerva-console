@@ -137,8 +137,8 @@ test("a recorded payment remains successful when proof attachment fails", () => 
 
   assert.match(paymentSource, /result = await recordPayment/);
   assert.match(paymentSource, /catch \(paymentError\)[\s\S]*Could not record payment\.[\s\S]*return;/);
-  assert.match(paymentSource, /if \(proof instanceof File[\s\S]*try \{[\s\S]*\.upload\([\s\S]*proof_path:[\s\S]*catch \{/);
-  assert.match(paymentSource, /The payment was recorded, but proof attachment failed\./);
+  assert.match(paymentSource, /if \(proof instanceof File[\s\S]*try \{[\s\S]*await attachPaymentProof\(\{[\s\S]*paymentId: result\.payment_id[\s\S]*catch \(proofError\)/);
+  assert.match(paymentSource, /setWarning\(\x60Payment recorded, but proof was not attached:/);
   assert.match(paymentSource, /setNotice\("Payment recorded\."\)/);
 });
 
