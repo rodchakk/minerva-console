@@ -96,8 +96,22 @@ test("payment instructions render localized bank and PayPal labels while omittin
   assert.equal(bank.heading, "Información bancaria");
   assert.deepEqual(bank.rows.map((row) => row.label), ["Banco", "Número de cuenta"]);
   assert.equal(paypal.heading, "Payment information");
-  assert.deepEqual(paypal.rows.map((row) => row.label), ["Account", "Payment link"]);
-  assert.equal(paypal.rows[1].isLink, true);
+  assert.deepEqual(paypal.rows.map((row) => row.label), ["PayPal account", "Reference", "Payment link"]);
+  assert.equal(paypal.rows[0].value, "billing@example.com");
+  assert.equal(paypal.rows[1].value, "Use your invoice number when paying");
+  assert.equal(paypal.rows[2].isLink, true);
+  assert.equal(paypal.note, "Payment via PayPal.");
+  const spanish = presentation.paymentInstructionPresentation({
+    version: 1, payment_method_id: "paypal-1", name: "PayPal", method_type: "paypal",
+    paypal_email: "billing@example.com",
+  }, "es-HN");
+  assert.equal(spanish.heading, "Información de pago");
+  assert.deepEqual(spanish.rows, [
+    { label: "Cuenta PayPal", value: "billing@example.com", isLink: false },
+    { label: "Referencia", value: "Usar el número de factura al pagar", isLink: false },
+  ]);
+  assert.equal(spanish.note, "Pago mediante PayPal.");
+  assert.equal(bank.note, null);
 });
 
 test("payment method choices are presentation metadata and do not alter invoice amounts", async () => {
@@ -446,4 +460,13 @@ test("Cost Intelligence web uses real Seshat economics contracts", () => {
   assert.doesNotMatch(source, /unit_economics_modeled_product_summary_v2_at/);
   assert.doesNotMatch(source, /unit_economics_actual_product_monthly_summary/);
   assert.doesNotMatch(source, /modeled_client_summary_v2_at[\s\S]*current_date/i);
+});
+
+
+test("PayPal setup is discoverable without permitting unconfigured payment selection", () => {
+  const source = read("features/seshat/SeshatWorkspace.tsx");
+  assert.match(source, /<option disabled value="paypal-unconfigured">/);
+  assert.match(source, /name="paypal_email" type="email"[^\n]*required/);
+  assert.match(source, /Enter a valid PayPal receiving email/);
+  assert.match(read("features/seshat/InvoiceDocument.tsx"), /data-invoice-paypal-icon/);
 });
