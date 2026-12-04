@@ -22,10 +22,13 @@ test("a successor is one service and future price is not shown as current", () =
   const group = before.find((g) => g.root.id === "old");
   assert.equal(group.current.price, 2997);
   assert.equal(group.hasSuccessor, true);
+  assert.equal(group.scheduled.price, 2917);
+  assert.equal(group.scheduled.start_date, "2027-01-01");
   assert.deepEqual(group.terms.map((t) => t.id), ["old", "new"]);
   const after = groupClientServiceTerms([next, old], "2027-01-01");
   assert.equal(after[0].current.price, 2917);
   assert.equal(after[0].hasSuccessor, false);
+  assert.equal(after[0].scheduled, null);
 });
 test("console sends the atomic RPC and respects business currency", () => {
   const source = readFileSync("features/seshat/SeshatWorkspace.tsx", "utf8");
@@ -34,4 +37,19 @@ test("console sends the atomic RPC and respects business currency", () => {
   assert.match(source, /p_effective_date: effectiveDate/);
   assert.match(source, /item.agreed_currency \?\? defaultCurrency \?\? "USD"/);
   assert.match(source, /readOnly=\{lockedPrice\}/);
+});
+
+test("scheduled terms retain visible configuration without unlocking historic edits", () => {
+  const source = readFileSync("features/seshat/SeshatWorkspace.tsx", "utf8");
+  assert.match(source, /scheduled \? "Current: " : ""/);
+  assert.match(source, /Scheduled: \{money\(scheduled.price \* scheduled.quantity/);
+  assert.match(source, /\{scheduled.start_date\}/);
+  assert.match(source, /hasSuccessor \|\| ended \? \([\s\S]*?<ClientServiceTermDetails/);
+  assert.match(source, /title="Scheduled service details"/);
+  assert.match(source, /!hasSuccessor && !ended \? \([\s\S]*?<ClientServiceForm/);
+  const details = source.slice(source.indexOf("function ClientServiceTermDetails"), source.indexOf("function ClientServiceForm"));
+  for (const field of ["Catalog service", "Name", "Unit price", "Quantity", "Frequency", "Start date", "End date", "Auto invoice start", "Invoice description", "Notes", "Active", "Auto Invoice"]) {
+    assert.ok(details.includes('"'+field+'"'), field + " must remain visible");
+  }
+  assert.doesNotMatch(details, /onSubmit|\.rpc\(|\.update\(/);
 });

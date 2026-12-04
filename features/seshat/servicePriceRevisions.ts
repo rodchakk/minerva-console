@@ -32,6 +32,7 @@ export function groupClientServiceTerms(services: ClientService[], date: string)
       next = byPredecessor.get(next.id);
     }
     const current = [...terms].reverse().find((term) => term.start_date <= date) ?? root;
-    return { root, current, terms, hasSuccessor: byPredecessor.has(current.id) };
+    const scheduled = terms.find((term) => term.id !== current.id && term.start_date > date) ?? null;
+    return { root, current, scheduled, terms, hasSuccessor: byPredecessor.has(current.id) };
   });
 }
