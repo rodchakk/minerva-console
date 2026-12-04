@@ -36,6 +36,7 @@ import { InvoiceDocument } from "./InvoiceDocument";
 import { downloadInvoicePdf } from "./invoicePdf";
 import { formatInvoiceDraftTotal, normalizeInvoiceCurrency } from "./invoiceDraft";
 import { localDateDaysOut, localDateValue } from "./localDate";
+import { groupClientServiceTerms, nextPriceChangeDate } from "./servicePriceRevisions";
 import {
   buildFxOverview, normalizeCurrency, reportingDate,
   type OfficialFxRate, type PaymentFxRate, type ReportingCurrency,
@@ -272,6 +273,7 @@ function Field({
   as = "input",
   min,
   step,
+  readOnly,
 }: {
   label: string;
   name: string;
@@ -283,6 +285,7 @@ function Field({
   as?: "input" | "textarea";
   min?: number | string;
   step?: number | string;
+  readOnly?: boolean;
 }) {
   return (
     <label className="block space-y-1.5 text-sm">
@@ -307,6 +310,7 @@ function Field({
           required={required}
           min={min}
           step={step}
+          readOnly={readOnly}
           className="w-full rounded-md border border-white/[0.12] bg-white/[0.04] px-3 py-2 text-white outline-none focus:border-violet-300/60"
         />
       )}
@@ -472,6 +476,7 @@ export function SeshatWorkspace() {
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [clientServices, setClientServices] = useState<ClientService[]>([]);
+  const [billedClientServiceIds, setBilledClientServiceIds] = useState<Set<string>>(new Set());
   const [invoices, setInvoices] = useState<InvoiceWithClient[]>([]);
   const [invoice, setInvoice] = useState<InvoiceDetail | null>(null);
   const [expenses, setExpenses] = useState<ExpenseWithCategory[]>([]);
@@ -580,7 +585,17 @@ export function SeshatWorkspace() {
         ]);
         if (servicesRes.error) throw servicesRes.error;
         if (profitRes.error) throw profitRes.error;
-        setClientServices((servicesRes.data as ClientService[]) ?? []);
+        const schedules = (servicesRes.data as ClientService[]) ?? [];
+        const billed = await Promise.all(schedules.map(async (schedule) => {
+          const { data, error } = await supabase.rpc<boolean>("client_service_has_automatic_invoice", {
+            p_owner_id: schedule.owner_id,
+            p_client_service_id: schedule.id,
+          });
+          if (error) throw error;
+          return data ? schedule.id : null;
+        }));
+        setBilledClientServiceIds(new Set(billed.filter((value): value is string => value !== null)));
+        setClientServices(schedules);
         setClientProfit((profitRes.data as ClientOperationalProfitSummary | null) ?? null);
       }
     } catch (detailError) {
@@ -1145,6 +1160,9 @@ export function SeshatWorkspace() {
         <ClientDetail
           client={currentClient}
           clientServices={clientServices}
+          billedClientServiceIds={billedClientServiceIds}
+          defaultCurrency={profile?.default_currency}
+          onPriceChanged={loadDetail}
           services={services}
           invoices={invoices.filter((item) => item.client_id === currentClient.id)}
           profit={clientProfit}
@@ -1398,6 +1416,9 @@ function ClientForm({
 function ClientDetail({
   client,
   clientServices,
+  billedClientServiceIds,
+  defaultCurrency,
+  onPriceChanged,
   services,
   invoices,
   profit,
@@ -1407,6 +1428,9 @@ function ClientDetail({
 }: {
   client: Client;
   clientServices: ClientService[];
+  billedClientServiceIds: Set<string>;
+  defaultCurrency?: string;
+  onPriceChanged: () => Promise<void>;
   services: Service[];
   invoices: InvoiceWithClient[];
   profit: ClientOperationalProfitSummary | null;
@@ -1481,18 +1505,42 @@ function ClientDetail({
         ) : null}
         <div className="mt-4 divide-y divide-white/[0.08]">
           {clientServices.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No client services yet.</p> : null}
-          {clientServices.map((item) => (
-            <details key={item.id} className="py-3">
-              <summary className="cursor-pointer text-sm font-semibold text-white">
-                {item.name} · {money(item.price * item.quantity, normalizeCurrency(item.agreed_currency ?? "USD"))} · {item.frequency}
-              </summary>
-              <ClientServiceForm
-                clientService={item}
-                services={services}
-                onSubmit={(event) => saveClientService(event, item.id)}
-              />
-            </details>
-          ))}
+          {groupClientServiceTerms(clientServices, today()).map(({ root, current: item, terms, hasSuccessor }) => {
+            const currency = normalizeCurrency(item.agreed_currency ?? defaultCurrency ?? "USD");
+            const ended = Boolean(item.end_date && item.end_date < today());
+            const billed = billedClientServiceIds.has(item.id);
+            return (
+              <details key={root.id} className="py-3">
+                <summary className="cursor-pointer text-sm font-semibold text-white">
+                  {item.name} · {money(item.price * item.quantity, currency)} · {item.frequency}
+                  {ended ? " · Ended" : !item.is_active ? " · Inactive" : ""}
+                </summary>
+                {!hasSuccessor && !ended ? (
+                  <ClientServiceForm
+                    key={item.id}
+                    clientService={item}
+                    lockedPrice={billed}
+                    services={services}
+                    onSubmit={(event) => saveClientService(event, item.id)}
+                  />
+                ) : null}
+                {!hasSuccessor && !ended && billed && item.is_active && item.auto_invoice && item.frequency !== "one_time" ? (
+                  <ServicePriceChangeForm key={item.id} service={item} currency={currency} onChanged={onPriceChanged} />
+                ) : null}
+                {terms.length > 1 ? (
+                  <div className="mt-3 space-y-2 rounded-md border border-white/[0.08] p-3 text-sm">
+                    <h4 className="font-semibold text-white">Price history</h4>
+                    {terms.map((term) => (
+                      <div key={term.id} className="flex flex-wrap justify-between gap-2 text-slate-300">
+                        <span>{money(term.price * term.quantity, normalizeCurrency(term.agreed_currency ?? defaultCurrency ?? "USD"))} · {term.frequency}</span>
+                        <span>{term.start_date} – {term.end_date ?? "Open"} · {term.start_date > today() ? "Scheduled" : term.id === item.id && !ended ? "Current" : "Historical"}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </details>
+            );
+          })}
         </div>
       </Card>
       <Card>
@@ -1505,10 +1553,12 @@ function ClientDetail({
 
 function ClientServiceForm({
   clientService,
+  lockedPrice = false,
   services,
   onSubmit,
 }: {
   clientService?: ClientService;
+  lockedPrice?: boolean;
   services: Service[];
   onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }) {
@@ -1556,7 +1606,7 @@ function ClientServiceForm({
         {services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
       </SelectField>
       <Field label="Name" name="name" value={serviceName} onChange={setServiceName} required />
-      <Field label="Price" name="price" type="number" min={0} step="0.01" value={price} onChange={setPrice} />
+      <Field label={lockedPrice ? "Price (historically locked)" : "Price"} name="price" type="number" min={0} step="0.01" value={price} onChange={setPrice} readOnly={lockedPrice} />
       <Field label="Quantity" name="quantity" type="number" min="0.01" step="0.01" value={quantity} onChange={setQuantity} />
       <SelectField label="Frequency" name="frequency" defaultValue={clientService?.frequency ?? "monthly"}>
         {serviceFrequencies.map((frequency) => <option key={frequency} value={frequency}>{frequency}</option>)}
@@ -1593,6 +1643,69 @@ function ClientServiceForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+function ServicePriceChangeForm({
+  service, currency, onChanged,
+}: {
+  service: ClientService;
+  currency: string;
+  onChanged: () => Promise<void>;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [price, setPrice] = useState(String(service.price));
+  const [effectiveDate, setEffectiveDate] = useState(nextPriceChangeDate(service.auto_invoice_start_date, service.frequency, today()));
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current) return;
+    const value = Number(price);
+    if (!price.trim() || !Number.isFinite(value) || value < 0 || value === Number(service.price) || !effectiveDate) {
+      setError("Enter a different non-negative price and a future billing date.");
+      return;
+    }
+    submitting.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      const result = await getSeshatDataClient().rpc<string>("change_client_service_price", {
+        p_client_service_id: service.id,
+        p_expected_price: Number(service.price),
+        p_new_price: value,
+        p_effective_date: effectiveDate,
+      });
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error("No price revision was returned.");
+      setExpanded(false);
+      await onChanged();
+    } catch (reason) {
+      setError(seshatErrorMessage(reason, "Could not change service price."));
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 space-y-2">
+      <p className="text-xs text-slate-400">Billed prices are protected. Change the price for future invoices without recreating the service.</p>
+      <Button type="button" variant="secondary" onClick={() => setExpanded((value) => !value)} disabled={saving}>
+        {expanded ? "Cancel" : "Change price"}
+      </Button>
+      {expanded ? (
+        <form onSubmit={submit} className="grid gap-3 rounded-md border border-white/[0.08] p-3 sm:grid-cols-2">
+          <Field label={`New unit price (${currency})`} name="new_price" type="number" min={0} step="0.01" required value={price} onChange={setPrice} />
+          <Field label="Effective from (billing date)" name="effective_date" type="date" required value={effectiveDate} onChange={setEffectiveDate} />
+          <p className="text-xs text-slate-400 sm:col-span-2">Existing invoices stay unchanged. The selected date must match the existing billing cadence. Automatic billing continues with the new price from that date.</p>
+          <div className="sm:col-span-2" aria-live="polite"><Alert message={error} /></div>
+          <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Confirm price change"}</Button>
+        </form>
+      ) : null}
+    </div>
   );
 }
 
