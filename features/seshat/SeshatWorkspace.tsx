@@ -1505,7 +1505,7 @@ function ClientDetail({
         ) : null}
         <div className="mt-4 divide-y divide-white/[0.08]">
           {clientServices.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No client services yet.</p> : null}
-          {groupClientServiceTerms(clientServices, today()).map(({ root, current: item, terms, hasSuccessor }) => {
+          {groupClientServiceTerms(clientServices, today()).map(({ root, current: item, scheduled, terms, hasSuccessor }) => {
             const currency = normalizeCurrency(item.agreed_currency ?? defaultCurrency ?? "USD");
             const ended = Boolean(item.end_date && item.end_date < today());
             const billed = billedClientServiceIds.has(item.id);
@@ -1514,6 +1514,11 @@ function ClientDetail({
                 <summary className="cursor-pointer text-sm font-semibold text-white">
                   {item.name} · {money(item.price * item.quantity, currency)} · {item.frequency}
                   {ended ? " · Ended" : !item.is_active ? " · Inactive" : ""}
+                  {scheduled ? (
+                    <span className="ml-2 text-violet-300">
+                      · Scheduled: {money(scheduled.price * scheduled.quantity, normalizeCurrency(scheduled.agreed_currency ?? defaultCurrency ?? "USD"))} from {scheduled.start_date}
+                    </span>
+                  ) : null}
                 </summary>
                 {!hasSuccessor && !ended ? (
                   <ClientServiceForm
@@ -1522,6 +1527,22 @@ function ClientDetail({
                     lockedPrice={billed}
                     services={services}
                     onSubmit={(event) => saveClientService(event, item.id)}
+                  />
+                ) : null}
+                {hasSuccessor || ended ? (
+                  <ClientServiceTermDetails
+                    service={item}
+                    services={services}
+                    currency={currency}
+                    title={ended ? "Previous service details" : "Current service details"}
+                  />
+                ) : null}
+                {scheduled ? (
+                  <ClientServiceTermDetails
+                    service={scheduled}
+                    services={services}
+                    currency={normalizeCurrency(scheduled.agreed_currency ?? defaultCurrency ?? "USD")}
+                    title="Scheduled service details"
                   />
                 ) : null}
                 {!hasSuccessor && !ended && billed && item.is_active && item.auto_invoice && item.frequency !== "one_time" ? (
@@ -1548,6 +1569,45 @@ function ClientDetail({
         <InvoiceTable invoices={invoices} />
       </Card>
     </div>
+  );
+}
+
+function ClientServiceTermDetails({ service, services, currency, title }: {
+  service: ClientService;
+  services: Service[];
+  currency: string;
+  title: string;
+}) {
+  const catalog = services.find((entry) => entry.id === service.service_id);
+  const fields = [
+    ["Catalog service", catalog?.name ?? (service.service_id ? "Linked catalog service" : "Manual (no catalog defaults)")],
+    ["Name", service.name],
+    ["Unit price", money(service.price, currency)],
+    ["Quantity", String(service.quantity)],
+    ["Frequency", service.frequency],
+    ["Start date", service.start_date],
+    ["End date", service.end_date ?? "Open"],
+    ["Auto invoice start", service.auto_invoice_start_date ?? "Not scheduled"],
+    ["Invoice description", service.description?.trim() || catalog?.description?.trim() || service.name],
+    ["Notes", service.notes?.trim() || "—"],
+    ["Active", service.is_active ? "Yes" : "No"],
+    ["Auto Invoice", service.auto_invoice ? "Enabled" : "Disabled"],
+  ];
+  return (
+    <section className="mt-3 rounded-md border border-white/[0.08] bg-white/[0.025] p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold text-white">{title}</h4>
+        <span className="text-xs text-slate-400">Read-only · Contract history protected</span>
+      </div>
+      <dl className="mt-3 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+        {fields.map(([label, value]) => (
+          <div key={label} className={label === "Invoice description" || label === "Notes" ? "md:col-span-2" : ""}>
+            <dt className="text-xs text-slate-400">{label}</dt>
+            <dd className="mt-1 break-words text-sm text-slate-200">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
