@@ -131,6 +131,7 @@ export type ClientService = {
   notes: string | null;
   monthly_revenue: number | null;
   agreed_currency?: string | null;
+  supersedes_client_service_id?: string | null;
   created_at: string;
   updated_at: string;
 };
