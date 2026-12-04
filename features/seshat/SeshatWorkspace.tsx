@@ -1512,7 +1512,7 @@ function ClientDetail({
             return (
               <details key={root.id} className="py-3">
                 <summary className="cursor-pointer text-sm font-semibold text-white">
-                  {item.name} · {money(item.price * item.quantity, currency)} · {item.frequency}
+                  {item.name} · {scheduled ? "Current: " : ""}{money(item.price * item.quantity, currency)} · {item.frequency}
                   {ended ? " · Ended" : !item.is_active ? " · Inactive" : ""}
                   {scheduled ? (
                     <span className="ml-2 text-violet-300">
