@@ -2,6 +2,13 @@
 
 Append-only. Most recent first.
 
+## 2026-12-05 - ENTRY QR visual refinement captured
+
+- Added DEC-0010: operator-approved ENTRY New QR — Refinamiento 01, replacing the previous visual reference.
+- Preserved exact approved PNG, JSON and HTML in the private artifact archive with SHA-256 checksums; linked the archive and decision from ENTRY's knowledge index.
+- Recorded the reusable V2 design lab and the interrupted native implementation, the resume brief, security boundaries and required native evidence before separate production authorization.
+- Documentation only. No product runtime changes; no non-MCB mission ledger entry per DEC-0005.
+
 ## 2026-09-03 - SESHAT-BRAIN-001 - Supabase billing separation captured
 
 - Added `DEC-0009` approving `SESHAT — Infrastructure / Supabase Billing Separation` as the current infrastructure decision for Seshat.

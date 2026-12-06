@@ -22,6 +22,8 @@ Commercial positioning:
 
 ## Knowledge pack
 
+- [DEC-0010 — ENTRY New QR / Refinamiento 01](../decisions/dec-0010-entry-new-qr-refinement-01.md) — approved visual contract, preserved artifacts, lab and native implementation handoff; production release pending.
+
 - [entry-product-foundation.md](entry-product-foundation.md) — what ENTRY is, users, problem, value, modules.
 - [entry-implementation-map.md](entry-implementation-map.md) — verified technical map (stack, data model, RPCs, flows).
 - [entry-current-work.md](entry-current-work.md) — active branch, WIP, mission board.
