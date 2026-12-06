@@ -7,20 +7,22 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
-  Link2,
+  Compass,
+  FileSpreadsheet,
+  Home,
   MessageSquare,
   Star,
 } from "lucide-react";
+import { entryButtonClass } from "@/components/ui/entryButtonStyles";
+import { AdvancedUnitsImport } from "@/features/entry/communities/AdvancedUnitsImport";
 import { createCommunityAction } from "@/features/entry/communities/actions";
-import { BulkUnitsUploader } from "@/features/entry/communities/BulkUnitsUploader";
-import { FacilityFields } from "@/features/entry/communities/FacilityFields";
 import type { AdvancedUnitsImportPayload } from "@/features/entry/communities/unitsImport";
 import { cn } from "@/lib/supabase/utils";
 
 const STEP_ITEMS = [
   { id: 1, label: "Details" },
   { id: 2, label: "Features" },
-  { id: 3, label: "Units" },
+  { id: 3, label: "Directory setup" },
 ] as const;
 
 const UNIT_LABEL_OPTIONS = [
@@ -34,33 +36,101 @@ const FEATURE_ITEMS = [
   {
     name: "allow_frequent_access",
     title: "Frequent access",
-    description: "Enable recurring or fast-entry workflows for residents.",
+    description: "Recurring and fast-entry workflows for residents.",
     icon: Star,
   },
   {
     name: "allow_reservations",
     title: "Reservations",
-    description: "Allow amenity, space, or visit reservation flows.",
+    description: "Manage community spaces and amenity reservations.",
     icon: CalendarDays,
   },
   {
     name: "allow_messages",
     title: "Messages",
-    description: "Allow in-product communication and broadcast tools.",
+    description: "Community communications and resident broadcasts.",
     icon: MessageSquare,
   },
 ] as const;
 
-function SubmitButton({ disabled }: { disabled?: boolean }) {
+type DirectoryMethod = "outrider" | "file" | "manual";
+
+const DIRECTORY_METHODS: Array<{
+  id: DirectoryMethod;
+  title: string;
+  description: string;
+  badge: string;
+  icon: typeof Compass;
+}> = [
+  {
+    id: "outrider",
+    title: "Outrider onboarding",
+    description:
+      "Start with Minerva's guided onboarding flow and continue directory setup through the controlled intake process.",
+    badge: "Recommended",
+    icon: Compass,
+  },
+  {
+    id: "file",
+    title: "Import spreadsheet",
+    description:
+      "Upload the community's existing Excel or CSV directory. File upload only.",
+    badge: "Existing directory",
+    icon: FileSpreadsheet,
+  },
+  {
+    id: "manual",
+    title: "Manual units",
+    description:
+      "Create units directly when the community is small or resident information will be added later.",
+    badge: "Small setup",
+    icon: Home,
+  },
+];
+
+function SubmitButton() {
   const { pending } = useFormStatus();
 
   return (
     <button
       type="submit"
-      disabled={pending || disabled}
-      className="inline-flex h-9 items-center justify-center rounded-md bg-[var(--console-accent)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--console-accent-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--console-accent)]/50 disabled:cursor-not-allowed disabled:opacity-40"
+      disabled={pending}
+      className={entryButtonClass("primary", "min-w-[132px]")}
     >
       {pending ? "Creating community..." : "Create community"}
+    </button>
+  );
+}
+
+function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative h-[22px] w-[38px] shrink-0 rounded-full border transition",
+        checked
+          ? "border-[#7553FF] bg-[#7553FF]"
+          : "border-[#433A4B] bg-[#403949]",
+      )}
+    >
+      <span
+        className={cn(
+          "absolute top-[2px] size-4 rounded-full bg-white shadow-sm transition-transform",
+          checked ? "translate-x-[17px]" : "translate-x-[2px]",
+        )}
+      />
     </button>
   );
 }
@@ -74,138 +144,169 @@ export function CreateCommunityForm() {
   const [allowFrequentAccess, setAllowFrequentAccess] = useState(true);
   const [allowReservations, setAllowReservations] = useState(true);
   const [allowMessages, setAllowMessages] = useState(true);
-  const [facilityNames, setFacilityNames] = useState([""]);
+  const [facilityNames, setFacilityNames] = useState<string[]>([]);
+  const [facilityDraft, setFacilityDraft] = useState("");
   const [unitsInput, setUnitsInput] = useState("");
-  const [unitsMode, setUnitsMode] = useState<"advanced" | "simple">("simple");
-  const [useRegistrationLink, setUseRegistrationLink] = useState(false);
+  const [directoryMethod, setDirectoryMethod] =
+    useState<DirectoryMethod>("outrider");
   const [advancedUnitsImport, setAdvancedUnitsImport] =
     useState<AdvancedUnitsImportPayload | null>(null);
   const [clientError, setClientError] = useState("");
 
-  const panelClassName =
-    "rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)]";
+  const unitsMode = directoryMethod === "file" ? "advanced" : "simple";
+  const manualUnitsValue = directoryMethod === "manual" ? unitsInput : "";
+  const methodLabel =
+    directoryMethod === "outrider"
+      ? "Outrider"
+      : directoryMethod === "file"
+        ? "Spreadsheet import"
+        : "Manual units";
+
   const fieldClassName =
-    "h-9 w-full rounded-md border border-[var(--console-border)] bg-[var(--console-surface-raised)] px-3 text-sm text-slate-100 outline-none transition placeholder:text-[var(--console-text-soft)] focus:border-[var(--console-accent-border)]";
+    "h-10 w-full rounded-[8px] border border-[#141119] bg-[#2E2936] px-3 text-sm text-[#E7E5EA] outline-none transition placeholder:text-[#8F879D] focus:border-[#7553FF] focus:shadow-[0_0_0_2px_rgba(117,83,255,0.16)]";
+
+  function advanceFromDetails() {
+    if (!name.trim()) {
+      setClientError("Community name is required.");
+      return;
+    }
+
+    setClientError("");
+    setStep(2);
+  }
+
+  function addFacility() {
+    const nextName = facilityDraft.trim();
+    if (!nextName) return;
+
+    const alreadyExists = facilityNames.some(
+      (facilityName) => facilityName.toLowerCase() === nextName.toLowerCase(),
+    );
+
+    if (!alreadyExists) {
+      setFacilityNames((current) => [...current, nextName]);
+    }
+
+    setFacilityDraft("");
+  }
+
+  function removeFacility(index: number) {
+    setFacilityNames((current) =>
+      current.filter((_, facilityIndex) => facilityIndex !== index),
+    );
+  }
 
   if (state.success) {
     return (
-      <div className="rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] p-6 space-y-6">
-        <div className="inline-flex items-center rounded-[4px] border border-emerald-400/20 bg-emerald-500/[0.08] px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
-          Community created
+      <section className="relative overflow-hidden rounded-[10px] border border-[#141119] bg-[#24202B] p-6 before:absolute before:left-0 before:top-0 before:h-px before:w-[74px] before:bg-[#7553FF] sm:p-7">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-full border border-emerald-400/25 bg-emerald-500/10 text-emerald-300">
+            <Check className="size-5 stroke-[2.2]" />
+          </span>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#BEB4FF]">
+              Community created
+            </p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-[-0.025em] text-white">
+              {state.communityName}
+            </h2>
+          </div>
         </div>
-        <h2 className="text-2xl font-semibold text-white">
-          {state.communityName} created
-        </h2>
-        <p className="text-sm leading-6 text-[var(--console-text-muted)]">
+
+        <p className="mt-4 max-w-3xl text-sm leading-6 text-[#A9A3B2]">
           {state.message}
         </p>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: "Community created", value: 1 },
-            { label: "Inserted units", value: state.insertedUnits ?? 0 },
-            { label: "Skipped duplicates", value: state.skippedDuplicates ?? 0 },
-            { label: "Skipped blank rows", value: state.skippedBlank ?? 0 },
-            { label: "Inserted facilities", value: state.insertedFacilities ?? 0 },
-            {
-              label: "Skipped facilities",
-              value:
-                (state.skippedFacilityDuplicates ?? 0) +
-                (state.skippedFacilityBlank ?? 0),
-            },
-            { label: "Resident rows parsed", value: state.parsedResidentRows ?? 0 },
-            { label: "Activation inserted", value: state.activationInserted ?? 0 },
-            { label: "Activation skipped", value: state.activationSkipped ?? 0 },
-            {
-              label: "Units auto-created",
-              value: state.activationMissingUnitsCreated ?? 0,
-            },
-            {
-              label: "Missing unit match",
-              value: state.activationRowsWithMissingHouse ?? 0,
-            },
-            { label: "Activation failed", value: state.activationFailed ?? 0 },
-          ].map((metric) => (
+            { label: "City", value: city || "—" },
+            { label: "Unit label", value: unitLabel },
+            { label: "Directory method", value: methodLabel },
+            { label: "Status", value: "Pending setup" },
+          ].map((item) => (
             <div
-              key={metric.label}
-              className="rounded-md border border-[var(--console-border)] bg-[var(--console-surface-raised)] p-4"
+              key={item.label}
+              className="rounded-[8px] border border-[#141119] bg-[#2E2936] p-4"
             >
-              <p className="text-xs text-[var(--console-text-muted)]">{metric.label}</p>
-              <p className="mt-1.5 text-xl font-semibold text-white">{metric.value}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8F879D]">
+                {item.label}
+              </p>
+              <p className="mt-1.5 text-sm font-semibold text-white">
+                {item.value}
+              </p>
             </div>
           ))}
         </div>
 
         {state.usedAdvancedImport ? (
-          <div className="space-y-2 rounded-md border border-amber-400/20 bg-amber-500/[0.08] px-4 py-3 text-xs text-amber-200">
-            <p>
-              Resident imports are stored as pending activation records only. No
-              active ENTRY users, emails, or final PINs are created from this flow.
-            </p>
-            <p>
-              Inserted: {state.activationInserted ?? 0}
-              {state.activationSkipped
-                ? ` · Skipped duplicates: ${state.activationSkipped}`
-                : ""}
-              {state.activationMissingUnitsCreated
-                ? ` · Units auto-created: ${state.activationMissingUnitsCreated}`
-                : ""}
-              {state.activationRowsWithMissingHouse
-                ? ` · Missing unit match: ${state.activationRowsWithMissingHouse}`
-                : ""}
-              {state.activationFailed ? ` · Failed: ${state.activationFailed}` : ""}
-            </p>
+          <div className="mt-4 rounded-[8px] border border-emerald-400/20 bg-emerald-500/[0.06] px-4 py-3 text-xs leading-5 text-emerald-100">
+            Spreadsheet processed: {state.insertedUnits ?? 0} units inserted ·{" "}
+            {state.parsedResidentRows ?? 0} resident rows parsed ·{" "}
+            {state.activationInserted ?? 0} activation records prepared.
           </div>
         ) : null}
 
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link
-            href="/products/entry/communities"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-[var(--console-accent)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--console-accent-hover)]"
-          >
-            Back to communities
-          </Link>
-          {state.communityId && (state.activationInserted ?? 0) > 0 ? (
+        <div className="mt-6 flex flex-wrap gap-2.5 border-t border-[#141119] pt-5">
+          {state.communityId ? (
             <Link
-              href={`/products/entry/activation?community_id=${state.communityId}`}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-[var(--console-border)] bg-white/[0.025] px-4 text-xs font-semibold text-slate-200 hover:bg-white/[0.05]"
+              href={"/products/entry/communities/" + state.communityId}
+              className={entryButtonClass("primary")}
             >
-              Go to Activation Queue
+              Open community
+            </Link>
+          ) : (
+            <Link
+              href="/products/entry/communities"
+              className={entryButtonClass("primary")}
+            >
+              Back to communities
+            </Link>
+          )}
+
+          {directoryMethod === "outrider" ? (
+            <Link
+              href="/products/entry/outrider"
+              className={entryButtonClass("secondary")}
+            >
+              Continue in Outrider
             </Link>
           ) : null}
+
+          {state.communityId && (state.activationInserted ?? 0) > 0 ? (
+            <Link
+              href={"/products/entry/activation?community_id=" + state.communityId}
+              className={entryButtonClass("secondary")}
+            >
+              Activation Queue
+            </Link>
+          ) : null}
+
           <Link
             href="/products/entry/communities/new"
-            className="inline-flex h-9 items-center justify-center rounded-md border border-[var(--console-border)] bg-white/[0.025] px-4 text-xs font-semibold text-slate-200 hover:bg-white/[0.05]"
+            className={entryButtonClass("secondary")}
           >
             Create another
           </Link>
         </div>
-      </div>
+      </section>
     );
   }
 
   return (
     <form
       action={formAction}
-      className="space-y-5"
+      className="space-y-4"
       onSubmit={(event) => {
         if (step !== 3) {
-          return;
-        }
-
-        if (!useRegistrationLink) {
           event.preventDefault();
-          setClientError(
-            "Resident registration link must be enabled before creating the community.",
-          );
           return;
         }
 
-        if (unitsMode === "advanced") {
+        if (directoryMethod === "file") {
           if (!advancedUnitsImport) {
             event.preventDefault();
             setClientError(
-              "Parse the advanced import before creating the community.",
+              "Preview the spreadsheet before creating the community.",
             );
             return;
           }
@@ -213,7 +314,7 @@ export function CreateCommunityForm() {
           if (advancedUnitsImport.errors.length > 0) {
             event.preventDefault();
             setClientError(
-              "Resolve the blocking advanced import errors before creating the community.",
+              "Resolve the blocking spreadsheet errors before creating the community.",
             );
             return;
           }
@@ -226,15 +327,16 @@ export function CreateCommunityForm() {
       <input type="hidden" name="city" value={city} />
       <input type="hidden" name="unit_label" value={unitLabel} />
       <input type="hidden" name="units_mode" value={unitsMode} />
-      <input
-        type="hidden"
-        name="use_registration_link"
-        value={String(useRegistrationLink)}
-      />
+      <input type="hidden" name="units_input" value={manualUnitsValue} />
+      <input type="hidden" name="use_registration_link" value="true" />
       <input
         type="hidden"
         name="advanced_units_payload"
-        value={advancedUnitsImport ? JSON.stringify(advancedUnitsImport) : ""}
+        value={
+          directoryMethod === "file" && advancedUnitsImport
+            ? JSON.stringify(advancedUnitsImport)
+            : ""
+        }
       />
       <input
         type="hidden"
@@ -249,16 +351,15 @@ export function CreateCommunityForm() {
       <input type="hidden" name="allow_messages" value={String(allowMessages)} />
       {facilityNames.map((facilityName, index) => (
         <input
-          key={`facility-name-${index}`}
+          key={"facility-" + index}
           type="hidden"
           name="facility_name"
           value={facilityName}
         />
       ))}
 
-      {/* Stepper Panel */}
-      <div className="rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] px-5 py-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-0">
+      <div className="rounded-[10px] border border-[#141119] bg-[#24202B] px-5 py-4">
+        <div className="flex items-center">
           {STEP_ITEMS.map((item, index) => {
             const isActive = step === item.id;
             const isCompleted = step > item.id;
@@ -266,29 +367,30 @@ export function CreateCommunityForm() {
             return (
               <div
                 key={item.id}
-                className="flex min-w-0 flex-1 items-center gap-3"
+                className={cn(
+                  "flex min-w-0 items-center",
+                  index < STEP_ITEMS.length - 1 ? "flex-1" : "shrink-0",
+                )}
               >
                 <div className="flex items-center gap-2.5">
                   <span
                     className={cn(
-                      "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold transition",
+                      "grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold transition",
                       isActive || isCompleted
-                        ? "bg-[var(--console-accent)] text-white"
-                        : "border border-[var(--console-border-strong)] bg-white/[0.02] text-[var(--console-text-muted)]",
+                        ? "border border-[#7553FF] bg-[#7553FF] text-white"
+                        : "border border-[#433A4B] bg-[#24202B] text-[#A9A3B2]",
                     )}
                   >
                     {isCompleted ? (
-                      <Check className="h-3.5 w-3.5 stroke-[2]" />
+                      <Check className="size-3.5 stroke-[2.2]" />
                     ) : (
                       item.id
                     )}
                   </span>
                   <span
                     className={cn(
-                      "text-sm font-semibold transition truncate",
-                      isActive || isCompleted
-                        ? "text-white"
-                        : "text-[var(--console-text-muted)]",
+                      "hidden text-xs font-semibold sm:block",
+                      isActive || isCompleted ? "text-white" : "text-[#A9A3B2]",
                     )}
                   >
                     {item.label}
@@ -296,19 +398,13 @@ export function CreateCommunityForm() {
                 </div>
 
                 {index < STEP_ITEMS.length - 1 ? (
-                  <div className="hidden min-w-8 flex-1 md:block">
-                    <div className="h-0.5 w-full rounded-full bg-[var(--console-border)]">
-                      <div
-                        className={cn(
-                          "h-full rounded-full transition-all",
-                          step > item.id
-                            ? "w-full bg-[var(--console-accent)]"
-                            : isActive
-                              ? "w-full bg-[var(--console-accent)]"
-                              : "w-0",
-                        )}
-                      />
-                    </div>
+                  <div className="mx-3 h-0.5 min-w-6 flex-1 overflow-hidden rounded-full bg-[#40394A]">
+                    <div
+                      className={cn(
+                        "h-full rounded-full bg-[#7553FF] transition-all",
+                        step >= item.id ? "w-full" : "w-0",
+                      )}
+                    />
                   </div>
                 ) : null}
               </div>
@@ -317,37 +413,49 @@ export function CreateCommunityForm() {
         </div>
       </div>
 
-      {/* Step 1: Details */}
       {step === 1 ? (
-        <section className={cn(panelClassName, "p-6 sm:p-7 space-y-6")}>
+        <section className="relative overflow-hidden rounded-[10px] border border-[#141119] bg-[#24202B] p-6 before:absolute before:left-0 before:top-0 before:h-px before:w-[74px] before:bg-[#7553FF] sm:p-7">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--console-accent)]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#BEB4FF]">
               STEP 1
             </p>
-            <h2 className="mt-1 text-xl font-semibold text-white">Details</h2>
-            <p className="mt-1 text-sm leading-6 text-[var(--console-text-muted)]">
-              Start with the core information for the community before enabling features and importing units.
+            <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-white">
+              Community details
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-[#A9A3B2]">
+              Start with the information Minerva uses to identify and organize
+              this community.
             </p>
           </div>
 
-          <div className="border-t border-[var(--console-border)]" />
+          <div className="my-6 border-t border-[#141119]" />
 
           <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--console-text-muted)]" htmlFor="name">
+              <label
+                className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A9A3B2]"
+                htmlFor="name"
+              >
                 Community name
               </label>
               <input
                 id="name"
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  if (clientError) setClientError("");
+                }}
                 required
                 className={fieldClassName}
                 placeholder="Residencial Las Flores"
               />
             </div>
+
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--console-text-muted)]" htmlFor="city">
+              <label
+                className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A9A3B2]"
+                htmlFor="city"
+              >
                 City
               </label>
               <input
@@ -358,52 +466,54 @@ export function CreateCommunityForm() {
                 placeholder="San Pedro Sula"
               />
             </div>
-          </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--console-text-muted)]" htmlFor="unit_label">
-              Unit label
-            </label>
-            <div className="relative">
-              <select
-                id="unit_label"
-                value={unitLabel}
-                onChange={(event) => setUnitLabel(event.target.value)}
-                className={cn(
-                  fieldClassName,
-                  "appearance-none pr-10 text-slate-100",
-                )}
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A9A3B2]"
+                htmlFor="unit_label"
               >
-                {UNIT_LABEL_OPTIONS.map((option) => (
-                  <option key={option} value={option} className="bg-[#18181b] text-slate-100">
-                    {option}
-                  </option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--console-text-muted)]">
-                <ChevronDown className="h-4 w-4 stroke-[1.75]" />
-              </span>
+                Unit label
+              </label>
+              <div className="relative">
+                <select
+                  id="unit_label"
+                  value={unitLabel}
+                  onChange={(event) => setUnitLabel(event.target.value)}
+                  className={cn(fieldClassName, "appearance-none pr-10")}
+                >
+                  {UNIT_LABEL_OPTIONS.map((option) => (
+                    <option
+                      key={option}
+                      value={option}
+                      className="bg-[#24202B] text-white"
+                    >
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[#8F879D]">
+                  <ChevronDown className="size-4 stroke-[1.75]" />
+                </span>
+              </div>
+              <p className="text-[11px] text-[#8F879D]">
+                Used across the directory, resident records and operational
+                views.
+              </p>
             </div>
-            <p className="text-xs text-[var(--console-text-muted)]">
-              Examples: Casas, Apartamentos, Condominios, Oficinas.
-            </p>
           </div>
 
-          <div className="border-t border-[var(--console-border)] pt-2" />
-
-          <div className="flex items-center gap-3">
+          <div className="mt-6 flex items-center gap-2.5 border-t border-[#141119] pt-5">
             <button
               type="button"
-              disabled={step === 1}
-              onClick={() => setStep((current) => Math.max(1, current - 1))}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-[var(--console-border)] bg-white/[0.025] px-4 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--console-accent)]/50 disabled:cursor-not-allowed disabled:opacity-40"
+              disabled
+              className={entryButtonClass("secondary")}
             >
               Back
             </button>
             <button
               type="button"
-              onClick={() => setStep((current) => current + 1)}
-              className="inline-flex h-9 items-center justify-center rounded-md bg-[var(--console-accent)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--console-accent-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--console-accent)]/50"
+              onClick={advanceFromDetails}
+              className={entryButtonClass("primary")}
             >
               Continue
             </button>
@@ -411,22 +521,23 @@ export function CreateCommunityForm() {
         </section>
       ) : null}
 
-      {/* Step 2: Features */}
       {step === 2 ? (
-        <section className={cn(panelClassName, "p-6 sm:p-7 space-y-6")}>
+        <section className="relative overflow-hidden rounded-[10px] border border-[#141119] bg-[#24202B] p-6 before:absolute before:left-0 before:top-0 before:h-px before:w-[74px] before:bg-[#7553FF] sm:p-7">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--console-accent)]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#BEB4FF]">
               STEP 2
             </p>
-            <h2 className="mt-1 text-xl font-semibold text-white">Features</h2>
-            <p className="mt-1 text-sm leading-6 text-[var(--console-text-muted)]">
+            <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-white">
+              Community features
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-[#A9A3B2]">
               Choose the operational tools this community should launch with.
             </p>
           </div>
 
-          <div className="border-t border-[var(--console-border)]" />
+          <div className="my-6 border-t border-[#141119]" />
 
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div className="grid gap-3 xl:grid-cols-3">
             {FEATURE_ITEMS.map((item) => {
               const Icon = item.icon;
               const checked =
@@ -443,68 +554,119 @@ export function CreateCommunityForm() {
                     : setAllowMessages;
 
               return (
-                <label
+                <div
                   key={item.name}
                   className={cn(
-                    "flex cursor-pointer items-center justify-between gap-3 rounded-md border p-4 transition",
+                    "flex items-center justify-between gap-3 rounded-[9px] border bg-[#2E2936] p-4 transition",
                     checked
-                      ? "border-[var(--console-accent-border)] bg-[var(--console-surface-raised)]"
-                      : "border-[var(--console-border)] bg-[var(--console-surface-raised)] hover:bg-white/[0.035]",
+                      ? "border-[rgba(117,83,255,0.30)]"
+                      : "border-[#141119]",
                   )}
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
                       className={cn(
-                        "grid h-9 w-9 shrink-0 place-items-center rounded-md border transition",
+                        "grid size-9 shrink-0 place-items-center rounded-[8px] border",
                         checked
-                          ? "border-violet-400/30 bg-[var(--console-accent-subtle)] text-violet-100"
-                          : "border-[var(--console-border)] bg-white/[0.025] text-[var(--console-text-muted)]",
+                          ? "border-[rgba(117,83,255,0.30)] bg-[rgba(117,83,255,0.08)] text-[#D3CAFF]"
+                          : "border-[#433A4B] bg-[#292531] text-[#8F879D]",
                       )}
                     >
-                      <Icon className="h-4 w-4 stroke-[1.75]" />
-                    </div>
-
+                      <Icon className="size-4 stroke-[1.75]" />
+                    </span>
                     <div className="min-w-0">
-                      <span className="text-sm font-semibold text-white truncate block">
+                      <p className="text-sm font-semibold text-white">
                         {item.title}
-                      </span>
-                      <p className="mt-0.5 text-xs leading-5 text-[var(--console-text-muted)] line-clamp-2">
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-5 text-[#A9A3B2]">
                         {item.description}
                       </p>
                     </div>
                   </div>
-
-                  <input
-                    type="checkbox"
+                  <Toggle
                     checked={checked}
-                    onChange={(event) => onChange(event.target.checked)}
-                    className="h-4 w-4 shrink-0 rounded border-[var(--console-border-strong)] bg-transparent text-[var(--console-accent)] focus:ring-0 focus:ring-offset-0"
+                    onChange={onChange}
+                    label={item.title}
                   />
-                </label>
+                </div>
               );
             })}
           </div>
 
-          <FacilityFields
-            disabled={!allowReservations}
-            value={facilityNames}
-            onChange={setFacilityNames}
-          />
+          <div
+            className={cn(
+              "mt-6 border-t border-[#141119] pt-5 transition-opacity",
+              allowReservations ? "opacity-100" : "opacity-45",
+            )}
+          >
+            <h3 className="text-base font-semibold text-white">
+              Reservable areas
+            </h3>
+            <p className="mt-1 text-xs leading-5 text-[#A9A3B2]">
+              Add the real spaces residents can reserve in this community.
+            </p>
 
-          <div className="border-t border-[var(--console-border)] pt-2" />
+            <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
+              <input
+                value={facilityDraft}
+                disabled={!allowReservations}
+                onChange={(event) => setFacilityDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addFacility();
+                  }
+                }}
+                className={cn(fieldClassName, "min-w-0 flex-1")}
+                placeholder="Add area name"
+              />
+              <button
+                type="button"
+                disabled={!allowReservations}
+                onClick={addFacility}
+                className={entryButtonClass("secondary", "shrink-0")}
+              >
+                Add area
+              </button>
+            </div>
 
-          <div className="flex items-center gap-3">
+            {facilityNames.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {facilityNames.map((facilityName, index) => (
+                  <span
+                    key={facilityName + "-" + index}
+                    className="inline-flex items-center gap-2 rounded-[6px] border border-[#433A4B] bg-[#292531] px-2.5 py-1.5 text-xs text-[#D8D3E7]"
+                  >
+                    {facilityName}
+                    <button
+                      type="button"
+                      onClick={() => removeFacility(index)}
+                      className="text-[#8F879D] transition hover:text-white"
+                      aria-label={"Remove " + facilityName}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="mt-6 flex items-center gap-2.5 border-t border-[#141119] pt-5">
             <button
               type="button"
-              onClick={() => setStep((current) => Math.max(1, current - 1))}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-[var(--console-border)] bg-white/[0.025] px-4 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--console-accent)]/50"
+              onClick={() => setStep(1)}
+              className={entryButtonClass("secondary")}
             >
               Back
             </button>
             <button
               type="button"
-              onClick={() => setStep((current) => current + 1)}
-              className="inline-flex h-9 items-center justify-center rounded-md bg-[var(--console-accent)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--console-accent-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--console-accent)]/50"
+              onClick={() => {
+                setClientError("");
+                setStep(3);
+              }}
+              className={entryButtonClass("primary")}
             >
               Continue
             </button>
@@ -512,74 +674,147 @@ export function CreateCommunityForm() {
         </section>
       ) : null}
 
-      {/* Step 3: Units */}
       {step === 3 ? (
-        <section className={cn(panelClassName, "p-6 sm:p-7 space-y-6")}>
-          <BulkUnitsUploader
-            advancedValue={advancedUnitsImport}
-            mode={unitsMode}
-            onAdvancedChange={setAdvancedUnitsImport}
-            onModeChange={(nextMode) => {
-              setUnitsMode(nextMode);
-              setClientError("");
-            }}
-            onSimpleChange={setUnitsInput}
-            simpleValue={unitsInput}
-          />
+        <section className="relative overflow-hidden rounded-[10px] border border-[#141119] bg-[#24202B] p-6 before:absolute before:left-0 before:top-0 before:h-px before:w-[74px] before:bg-[#7553FF] sm:p-7">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#BEB4FF]">
+              STEP 3
+            </p>
+            <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-white">
+              Directory setup
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-[#A9A3B2]">
+              Choose how the initial units and resident directory will be built.
+            </p>
+          </div>
 
-          <label className="flex cursor-pointer flex-col gap-3 rounded-md border border-[var(--console-border)] bg-[var(--console-surface-raised)] p-4 transition hover:bg-white/[0.035] sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3 min-w-0 flex-1">
-              <input
-                type="checkbox"
-                checked={useRegistrationLink}
-                onChange={(event) => {
-                  const nextChecked = event.target.checked;
-                  setUseRegistrationLink(nextChecked);
-                  if (nextChecked) {
+          <div className="my-6 border-t border-[#141119]" />
+
+          <div className="grid gap-3 xl:grid-cols-3">
+            {DIRECTORY_METHODS.map((method) => {
+              const Icon = method.icon;
+              const selected = directoryMethod === method.id;
+
+              return (
+                <button
+                  key={method.id}
+                  type="button"
+                  onClick={() => {
+                    setDirectoryMethod(method.id);
                     setClientError("");
-                  }
-                }}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--console-border-strong)] bg-transparent text-[var(--console-accent)] focus:ring-0 focus:ring-offset-0"
-              />
-              <div className="min-w-0">
-                <span className="text-sm font-semibold text-white block">
-                  Use resident registration link to build the resident and unit list
+                  }}
+                  className={cn(
+                    "relative min-h-[164px] rounded-[10px] border bg-[#2E2936] p-4 text-left transition hover:bg-[#342F3D]",
+                    selected
+                      ? "border-[#7553FF] shadow-[inset_3px_0_0_#7553FF]"
+                      : "border-[#141119]",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "absolute right-3 top-3 grid size-5 place-items-center rounded-full border text-xs",
+                      selected
+                        ? "border-[#7553FF] bg-[#7553FF] text-white"
+                        : "border-[#433A4B] text-transparent",
+                    )}
+                  >
+                    <Check className="size-3 stroke-[2.2]" />
+                  </span>
+
+                  <span className="grid size-9 place-items-center rounded-[8px] border border-[#433A4B] bg-[#292531] text-[#D3CAFF]">
+                    <Icon className="size-4 stroke-[1.75]" />
+                  </span>
+
+                  <span
+                    className={cn(
+                      "mt-3 inline-flex rounded-[5px] border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em]",
+                      method.id === "outrider"
+                        ? "border-[rgba(117,83,255,0.28)] bg-[rgba(117,83,255,0.08)] text-[#D3CAFF]"
+                        : "border-[#433A4B] bg-[#292531] text-[#A9A3B2]",
+                    )}
+                  >
+                    {method.badge}
+                  </span>
+
+                  <h3 className="mt-3 text-sm font-semibold text-white">
+                    {method.title}
+                  </h3>
+                  <p className="mt-1 text-[11px] leading-5 text-[#A9A3B2]">
+                    {method.description}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-5 border-t border-[#141119] pt-5">
+            {directoryMethod === "outrider" ? (
+              <div className="grid gap-3 rounded-[9px] border border-[rgba(117,83,255,0.22)] bg-[rgba(117,83,255,0.055)] p-4 sm:grid-cols-[42px_minmax(0,1fr)_auto] sm:items-center">
+                <span className="grid size-[42px] place-items-center rounded-[9px] border border-[rgba(117,83,255,0.24)] bg-[rgba(117,83,255,0.08)] text-[#D3CAFF]">
+                  <Compass className="size-5 stroke-[1.75]" />
                 </span>
-                <p className="mt-0.5 text-xs text-[var(--console-text-muted)]">
-                  Recommended when residents will register through the onboarding link instead of importing the full unit list manually.
-                </p>
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Outrider will continue the onboarding
+                  </p>
+                  <p className="mt-1 text-[11px] leading-5 text-[#A9A3B2]">
+                    Create the community first, then continue with its secure
+                    intake workflow in Outrider.
+                  </p>
+                </div>
+                <Link
+                  href="/products/entry/outrider"
+                  className={entryButtonClass("secondary")}
+                >
+                  View Outrider
+                </Link>
               </div>
-            </div>
+            ) : null}
 
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-violet-400/20 bg-violet-500/[0.08] px-2.5 py-1 text-xs font-medium text-violet-200">
-              <Link2 className="h-3.5 w-3.5 stroke-[1.75]" />
-              <span>Pre-onboarding method</span>
-            </span>
-          </label>
+            {directoryMethod === "file" ? (
+              <AdvancedUnitsImport
+                value={advancedUnitsImport}
+                onChange={setAdvancedUnitsImport}
+              />
+            ) : null}
 
-          <div className="border-t border-[var(--console-border)] pt-2" />
+            {directoryMethod === "manual" ? (
+              <div>
+                <p className="mb-2 text-xs leading-5 text-[#A9A3B2]">
+                  One unit per line. Useful when only the property list is known.
+                </p>
+                <textarea
+                  rows={8}
+                  value={unitsInput}
+                  onChange={(event) => setUnitsInput(event.target.value)}
+                  className="w-full rounded-[8px] border border-[#141119] bg-[#2E2936] p-3 text-sm text-[#E7E5EA] outline-none transition placeholder:text-[#8F879D] focus:border-[#7553FF] focus:shadow-[0_0_0_2px_rgba(117,83,255,0.16)]"
+                  placeholder={"Casa 1\nCasa 2\nCasa 3"}
+                />
+              </div>
+            ) : null}
+          </div>
 
-          <div className="flex items-center gap-3">
+          <div className="mt-6 flex items-center gap-2.5 border-t border-[#141119] pt-5">
             <button
               type="button"
-              onClick={() => setStep((current) => Math.max(1, current - 1))}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-[var(--console-border)] bg-white/[0.025] px-4 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--console-accent)]/50"
+              onClick={() => setStep(2)}
+              className={entryButtonClass("secondary")}
             >
               Back
             </button>
-            <SubmitButton disabled={!useRegistrationLink} />
+            <SubmitButton />
           </div>
         </section>
       ) : null}
 
       {clientError ? (
-        <p className="rounded-md border border-rose-400/20 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-200">
+        <p className="rounded-[8px] border border-rose-400/20 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-200">
           {clientError}
         </p>
       ) : null}
 
-      {state.message ? (
-        <p className="rounded-md border border-rose-400/20 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-200">
+      {!state.success && state.message ? (
+        <p className="rounded-[8px] border border-rose-400/20 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-200">
           {state.message}
         </p>
       ) : null}
