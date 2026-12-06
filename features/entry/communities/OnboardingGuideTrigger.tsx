@@ -40,26 +40,49 @@ export function OnboardingGuideTrigger() {
         type="button"
         aria-expanded={isOpen}
         aria-haspopup="true"
-        aria-label="Onboarding steps guide"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-violet-300 transition-colors hover:bg-violet-500/10 hover:text-violet-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-violet-400/50"
+        aria-label="Onboarding guide"
+        onClick={() => setIsOpen((previous) => !previous)}
+        className="inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-xs font-semibold text-[#BEB4FF] transition hover:bg-[rgba(117,83,255,0.08)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7553FF]"
       >
-        <CircleHelp className="h-4 w-4 shrink-0 stroke-[1.75] text-violet-400" />
-        <span>Onboarding steps</span>
+        <CircleHelp className="size-4 shrink-0 stroke-[1.75] text-[#BEB4FF]" />
+        <span>Onboarding guide</span>
       </button>
 
       {isOpen ? (
         <div
           role="region"
           aria-label="Onboarding instructions"
-          className="absolute right-0 top-full z-50 mt-2 w-72 rounded-lg border border-[var(--console-border)] bg-[var(--console-surface-raised)] p-4 shadow-xl backdrop-blur"
+          className="absolute right-0 top-full z-50 mt-2 w-80 rounded-[10px] border border-[#141119] bg-[#24202B] p-4 shadow-[0_20px_60px_rgba(0,0,0,0.38)]"
         >
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--console-text-muted)]">
-            Onboarding Guide
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#BEB4FF]">
+            Community onboarding
           </p>
-          <p className="mt-1.5 text-xs leading-5 text-slate-200">
-            Here will live onboarding steps.
-          </p>
+          <div className="mt-3 space-y-3">
+            {[
+              ["1", "Details", "Identify the community and its unit naming."],
+              ["2", "Features", "Choose launch features and reservable areas."],
+              [
+                "3",
+                "Directory setup",
+                "Continue with Outrider, import an XLSX/CSV file, or add units manually.",
+              ],
+            ].map(([number, title, description]) => (
+              <div
+                key={number}
+                className="grid grid-cols-[24px_minmax(0,1fr)] gap-2.5"
+              >
+                <span className="grid size-6 place-items-center rounded-full bg-[#7553FF] text-[10px] font-semibold text-white">
+                  {number}
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-white">{title}</p>
+                  <p className="mt-0.5 text-[11px] leading-4 text-[#A9A3B2]">
+                    {description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ) : null}
     </div>
