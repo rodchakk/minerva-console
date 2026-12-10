@@ -1,0 +1,53 @@
+{
+  "captured_at_utc": "2026-11-28",
+  "project": "ENTRY",
+  "postgres_major": 17,
+  "scope": "public, private, entry_internal; storage/realtime policy metadata; no row data",
+  "fingerprints": [
+    {
+      "kind": "column",
+      "count": 1121,
+      "fingerprint": "c367dd0dd7c9b342f855c07aba132182"
+    },
+    {
+      "kind": "constraint",
+      "count": 604,
+      "fingerprint": "762f0f0be239fbb90aa985c76b141475"
+    },
+    {
+      "kind": "enum",
+      "count": 54,
+      "fingerprint": "4f70a8bca69680a7b0dd866837e93ad1"
+    },
+    {
+      "kind": "function",
+      "count": 687,
+      "fingerprint": "6116a018c85b0d73564e08e73830911c"
+    },
+    {
+      "kind": "index",
+      "count": 392,
+      "fingerprint": "3158b3e0ed5452cae220fb7e045d77a3"
+    },
+    {
+      "kind": "policy",
+      "count": 142,
+      "fingerprint": "60aa314d7185b4299d4d80d2cdccca55"
+    },
+    {
+      "kind": "publication",
+      "count": 10,
+      "fingerprint": "168f17f4c85b2ad9019dd29dd6918a26"
+    },
+    {
+      "kind": "table",
+      "count": 89,
+      "fingerprint": "9650e3e1369029021b5ea5726f2203f8"
+    },
+    {
+      "kind": "trigger",
+      "count": 89,
+      "fingerprint": "68c7b1ff7d630ec082b06c0b1867079b"
+    }
+  ]
+}
