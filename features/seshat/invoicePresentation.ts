@@ -44,8 +44,6 @@ type InvoiceDocumentCopy = {
   paymentCurrency: string;
   instructions: string;
   paypalAccount: string;
-  paymentReference: string;
-  paypalReference: string;
   paypalNote: string;
   paymentLink: string;
   methodTypes: Record<InvoicePaymentInstructionSnapshot["method_type"], string>;
@@ -79,8 +77,6 @@ export const invoiceDocumentCopy: Record<InvoiceDocumentLanguage, InvoiceDocumen
     paymentCurrency: "Moneda",
     instructions: "Instrucciones",
     paypalAccount: "Cuenta PayPal",
-    paymentReference: "Referencia",
-    paypalReference: "Usar el número de factura al pagar",
     paypalNote: "Pago mediante PayPal.",
     paymentLink: "Enlace de pago",
     methodTypes: { bank_transfer: "Transferencia bancaria", paypal: "PayPal", cash: "Efectivo", other: "Otro" },
@@ -112,8 +108,6 @@ export const invoiceDocumentCopy: Record<InvoiceDocumentLanguage, InvoiceDocumen
     paymentCurrency: "Currency",
     instructions: "Instructions",
     paypalAccount: "PayPal account",
-    paymentReference: "Reference",
-    paypalReference: "Use your invoice number when paying",
     paypalNote: "Payment via PayPal.",
     paymentLink: "Payment link",
     methodTypes: { bank_transfer: "Bank transfer", paypal: "PayPal", cash: "Cash", other: "Other" },
@@ -171,7 +165,6 @@ export function paymentInstructionPresentation(
     add(copy.paymentCurrency, snapshot.currency);
   } else if (snapshot.method_type === "paypal") {
     add(copy.paypalAccount, snapshot.paypal_email);
-    if (snapshot.paypal_email?.trim()) add(copy.paymentReference, copy.paypalReference);
     add(copy.paymentLink, snapshot.payment_url, true);
     add(copy.paymentCurrency, snapshot.currency);
   } else {
