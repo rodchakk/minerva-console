@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "operationId": "11111111-1111-4111-8111-111111111111",
+  "type": "record_visit",
+  "payload": {
+    "visitId": "22222222-2222-4222-8222-222222222222",
+    "leadKey": "test-only-lead",
+    "missionId": null,
+    "targetId": null,
+    "capturedAt": "2026-12-10T06:00:00Z",
+    "technologyStatus": "unknown",
+    "receptivity": "unknown",
+    "achievements": [],
+    "completeTarget": false,
+    "observations": "Synthetic contract test; not commercial data.",
+    "originalGps": null,
+    "confirmedEntrance": null,
+    "locationSource": "unknown",
+    "photoIds": []
+  }
+}

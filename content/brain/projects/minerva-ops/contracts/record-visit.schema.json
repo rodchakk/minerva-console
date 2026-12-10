@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:minerva:ops:v1:record-visit-command-draft",
+  "title": "OPS V1 record_visit command — review draft",
+  "description": "Initial command and record_visit boundary only; not complete API. Server must additionally validate authorization, relationship scope, finite coordinates, idempotency and revision. No production execution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "operationId",
+    "type",
+    "payload"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "operationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "const": "record_visit"
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "payload": {
+      "$ref": "#/$defs/recordVisit"
+    }
+  },
+  "$defs": {
+    "coordinates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lat",
+        "lng"
+      ],
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
+    },
+    "gpsFix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point",
+        "accuracyM",
+        "capturedAt"
+      ],
+      "properties": {
+        "point": {
+          "$ref": "#/$defs/coordinates"
+        },
+        "accuracyM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "housing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "provenance"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provenance": {
+          "enum": [
+            "estimate",
+            "third_party",
+            "verified"
+          ]
+        },
+        "sourceNote": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        }
+      }
+    },
+    "recordVisit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "visitId",
+        "leadKey",
+        "missionId",
+        "targetId",
+        "capturedAt",
+        "technologyStatus",
+        "receptivity",
+        "achievements",
+        "completeTarget"
+      ],
+      "properties": {
+        "visitId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "leadKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "missionId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "targetId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "technologyStatus": {
+          "enum": [
+            "no_system",
+            "existing_system",
+            "unknown"
+          ]
+        },
+        "receptivity": {
+          "enum": [
+            "good",
+            "neutral",
+            "poor",
+            "unknown"
+          ]
+        },
+        "originalGps": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/gpsFix"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confirmedEntrance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/coordinates"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locationSource": {
+          "enum": [
+            "gps",
+            "manual",
+            "unknown"
+          ]
+        },
+        "locationCorrectionNote": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        },
+        "housing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/housing"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observations": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        },
+        "evidenceSource": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        },
+        "achievements": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "proposal_delivered",
+              "contact_obtained",
+              "meeting_held",
+              "business_card_delivered"
+            ]
+          }
+        },
+        "proposalKey": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "nextAction": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "prepare_proposal",
+                    "deliver_proposal",
+                    "follow_up",
+                    "arrange_demo",
+                    "other"
+                  ]
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 4000
+                },
+                "dueOn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completeTarget": {
+          "type": "boolean"
+        },
+        "photoIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "completeTarget": {
+                "const": true
+              }
+            },
+            "required": [
+              "completeTarget"
+            ]
+          },
+          "then": {
+            "properties": {
+              "missionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "targetId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "targetId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "targetId"
+            ]
+          },
+          "then": {
+            "properties": {
+              "missionId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "locationSource": {
+                "const": "gps"
+              }
+            },
+            "required": [
+              "locationSource"
+            ]
+          },
+          "then": {
+            "required": [
+              "originalGps"
+            ],
+            "properties": {
+              "originalGps": {
+                "$ref": "#/$defs/gpsFix"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "locationSource": {
+                "const": "manual"
+              }
+            },
+            "required": [
+              "locationSource"
+            ]
+          },
+          "then": {
+            "required": [
+              "confirmedEntrance"
+            ],
+            "properties": {
+              "confirmedEntrance": {
+                "$ref": "#/$defs/coordinates"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
