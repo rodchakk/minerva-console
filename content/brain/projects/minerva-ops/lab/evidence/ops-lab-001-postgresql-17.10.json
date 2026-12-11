@@ -1,0 +1,67 @@
+{
+  "mission": "OPS-LAB-001",
+  "sourceCommit": "b68b7c942dd595d4f7f258211784b6fcccf62e56",
+  "branch": "codex/ops-lab-001",
+  "recordedAt": "2026-12-11T10:15:10-06:00",
+  "command": "node content/brain/projects/minerva-ops/lab/run-lab.mjs",
+  "environment": {
+    "engine": "PostgreSQL 17.10",
+    "serverVersionNum": "170010",
+    "transport": "loopback TCP",
+    "endpoint": "127.0.0.1:<ephemeral>",
+    "disposableCluster": true,
+    "syntheticDataOnly": true,
+    "remoteCredentialBindings": [],
+    "dockerDaemonAvailable": false,
+    "nativePostgresBin": "D:\\PostgreSQL\\17\\bin"
+  },
+  "artifacts": {
+    "baselineSha256": "184e5faa23afbf16f6ed7812db091be7787b489a812910f3543d18d5f5c38c1e",
+    "runnerSha256": "f00c616fd2c086f7cb5c09bd0371dbbaf9df68b5f0874b2a2f19287c39b4079f",
+    "backupFormat": "PostgreSQL custom"
+  },
+  "result": {
+    "tests": 16,
+    "passed": 16,
+    "failed": 0,
+    "durationEvidenceMs": {
+      "deterministicBuildAndRoles": 591,
+      "readCommittedOrdering": 105,
+      "unnamedNoGps": 170,
+      "atomicVisitTarget": 291,
+      "staleAndMismatchedRollback": 441,
+      "lateCommitAndRollback": 2150,
+      "identicalHashConcurrency": 886,
+      "changedHashConcurrency": 880,
+      "authorizedReceiptReplay": 505,
+      "snapshotInterleavings": 1686,
+      "permissionChangeDuringSnapshot": 1186,
+      "wholeRevisionFixedHwm": 958,
+      "scopeChangeBetweenPages": 608,
+      "bigintDecimalString": 172,
+      "tombstoneRetention": 429,
+      "backupRestore": 805
+    }
+  },
+  "verifiedProperties": [
+    "fresh-build-determinism",
+    "least-privilege-api-role",
+    "read-committed-authority-row-lock",
+    "receipt-reread-before-mutable-preconditions",
+    "same-hash-concurrent-replay",
+    "changed-hash-concurrent-conflict",
+    "rollback-without-revision-publication",
+    "atomic-visit-target-completion",
+    "stale-revision-and-link-mismatch-rollback",
+    "unnamed-no-gps-capture",
+    "fixed-snapshot-and-change-high-water-marks",
+    "whole-revision-pages",
+    "decimal-string-bigint-boundary",
+    "tombstone-retention-floor",
+    "scope-bound-hmac-checkpoint-and-cursor",
+    "outbox-preserving-resnapshot-error",
+    "revoked-or-scope-changed-receipt-nondisclosure",
+    "local-custom-backup-restore"
+  ],
+  "claimBoundary": "Bounded local synthetic evidence only; no product certification or hosted RPO/RTO claim."
+}
