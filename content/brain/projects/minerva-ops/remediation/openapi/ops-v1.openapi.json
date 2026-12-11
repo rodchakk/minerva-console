@@ -1,0 +1,1252 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Minerva OPS Native V1 API",
+    "version": "0.2.0-remediation",
+    "description": "Corrective architecture proposal for OPS-ARCH-002. This document is not evidence of a deployed API. All routes are bearer-only, JSON, no-store, and default deny."
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "/api/ops/v1",
+      "description": "Exact same-origin native API boundary"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "tags": [
+    { "name": "Session" },
+    { "name": "ENTRY" },
+    { "name": "Commercial" },
+    { "name": "Sync" },
+    { "name": "Photos" },
+    { "name": "Operations" }
+  ],
+  "paths": {
+    "/session": {
+      "get": {
+        "tags": ["Session"],
+        "operationId": "getOpsSession",
+        "summary": "Resolve verified identity and current effective OPS scope",
+        "responses": {
+          "200": { "$ref": "#/components/responses/SessionResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/session/logout": {
+      "post": {
+        "tags": ["Session"],
+        "operationId": "logoutOpsSession",
+        "summary": "Unregister this OPS device best-effort and sign out locally",
+        "responses": {
+          "204": { "$ref": "#/components/responses/NoContent" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/tickets": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "listEntryTickets",
+        "summary": "List authorized ENTRY tickets",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "maxLength": 40 } }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/TicketPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/tickets/{ticketId}": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "getEntryTicket",
+        "summary": "Read an authorized ENTRY ticket",
+        "parameters": [{ "$ref": "#/components/parameters/TicketId" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/TicketResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/tickets/{ticketId}/messages": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "addEntryTicketMessage",
+        "summary": "Add a message to an ENTRY ticket",
+        "parameters": [
+          { "$ref": "#/components/parameters/TicketId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/TicketMessageBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/tickets/{ticketId}/status": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "updateEntryTicketStatus",
+        "summary": "Change an ENTRY ticket status",
+        "parameters": [
+          { "$ref": "#/components/parameters/TicketId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/StatusMutationBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/tickets/{ticketId}/requester-recovery": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "recoverEntryTicketRequester",
+        "summary": "Start the canonical requester recovery flow",
+        "parameters": [
+          { "$ref": "#/components/parameters/TicketId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/RecoveryBody" },
+        "responses": {
+          "202": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/communities": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "listEntryCommunities",
+        "summary": "List authorized ENTRY communities",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" },
+          { "name": "query", "in": "query", "schema": { "type": "string", "maxLength": 120 } }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/CommunityPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/communities/{communityId}": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "getEntryCommunity",
+        "summary": "Read an authorized ENTRY community",
+        "parameters": [{ "$ref": "#/components/parameters/CommunityId" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/CommunityResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/communities/{communityId}/status": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "setEntryCommunityStatus",
+        "summary": "Activate or deactivate an ENTRY community",
+        "parameters": [
+          { "$ref": "#/components/parameters/CommunityId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/ActiveMutationBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/communities/{communityId}/destinations": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "listEntryCommunityDestinations",
+        "summary": "List destinations for an ENTRY community",
+        "parameters": [{ "$ref": "#/components/parameters/CommunityId" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/DestinationPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/communities/{communityId}/registration": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "getEntryRegistrationState",
+        "summary": "Read community registration state",
+        "parameters": [{ "$ref": "#/components/parameters/CommunityId" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/RegistrationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/communities/{communityId}/registration/recover": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "recoverEntryRegistrationLink",
+        "summary": "Recover the current authorized registration link",
+        "parameters": [
+          { "$ref": "#/components/parameters/CommunityId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/RegistrationLinkResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/communities/{communityId}/registration/launch": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "launchEntryRegistrationCampaign",
+        "summary": "Launch a confirmed registration campaign",
+        "parameters": [
+          { "$ref": "#/components/parameters/CommunityId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/RegistrationLaunchBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/RegistrationLinkResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/communities/{communityId}/registration/progress": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "getEntryRegistrationProgress",
+        "summary": "Read community registration progress",
+        "parameters": [{ "$ref": "#/components/parameters/CommunityId" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/RegistrationProgressResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/people": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "searchEntryPeople",
+        "summary": "Search authorized ENTRY people",
+        "parameters": [
+          { "name": "query", "in": "query", "required": true, "schema": { "type": "string", "minLength": 2, "maxLength": 120 } },
+          { "$ref": "#/components/parameters/CommunityIdQuery" },
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PersonPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/communities/{communityId}/people": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "listEntryCommunityPeople",
+        "summary": "List people in an authorized community",
+        "parameters": [
+          { "$ref": "#/components/parameters/CommunityId" },
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PersonPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/activation-queue": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "listEntryActivationQueue",
+        "summary": "List the authorized resident activation queue",
+        "parameters": [
+          { "$ref": "#/components/parameters/CommunityIdQuery" },
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PersonPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/units/{unitId}": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "getEntryUnit",
+        "summary": "Read an authorized ENTRY unit",
+        "parameters": [{ "$ref": "#/components/parameters/UnitId" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/UnitResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "patch": {
+        "tags": ["ENTRY"],
+        "operationId": "renameEntryUnit",
+        "summary": "Rename an ENTRY unit",
+        "parameters": [
+          { "$ref": "#/components/parameters/UnitId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/UnitRenameBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/units/{unitId}/status": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "setEntryUnitStatus",
+        "summary": "Activate or deactivate an ENTRY unit",
+        "parameters": [
+          { "$ref": "#/components/parameters/UnitId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/ActiveMutationBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/units/{unitId}/resident": {
+      "put": {
+        "tags": ["ENTRY"],
+        "operationId": "assignEntryUnitResident",
+        "summary": "Assign or clear a resident on an ENTRY unit",
+        "parameters": [
+          { "$ref": "#/components/parameters/UnitId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/AssignmentBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/residents/invitations": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "inviteEntryResident",
+        "summary": "Prepare and send a resident email invitation",
+        "parameters": [{ "$ref": "#/components/parameters/OperationIdHeader" }],
+        "requestBody": { "$ref": "#/components/requestBodies/ResidentInviteBody" },
+        "responses": {
+          "202": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/residents/password-accounts": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "createEntryResidentPasswordAccount",
+        "summary": "Create a password resident account with compensation",
+        "parameters": [{ "$ref": "#/components/parameters/OperationIdHeader" }],
+        "requestBody": { "$ref": "#/components/requestBodies/ResidentPasswordAccountBody" },
+        "responses": {
+          "201": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/activation-pins": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "generateEntryActivationPin",
+        "summary": "Generate a one-time resident activation PIN",
+        "parameters": [{ "$ref": "#/components/parameters/OperationIdHeader" }],
+        "requestBody": { "$ref": "#/components/requestBodies/ActivationSubjectBody" },
+        "responses": {
+          "201": { "$ref": "#/components/responses/ActivationPinResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/activation-accounts": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "createEntryActivationAccount",
+        "summary": "Create an account from an activation PIN",
+        "parameters": [{ "$ref": "#/components/parameters/OperationIdHeader" }],
+        "requestBody": { "$ref": "#/components/requestBodies/ActivationAccountBody" },
+        "responses": {
+          "201": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/residents/{personId}/profile": {
+      "patch": {
+        "tags": ["ENTRY"],
+        "operationId": "updateEntryResidentProfile",
+        "summary": "Update an ENTRY resident profile",
+        "parameters": [
+          { "$ref": "#/components/parameters/PersonId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/ProfileMutationBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/residents/{personId}/password": {
+      "put": {
+        "tags": ["ENTRY"],
+        "operationId": "setEntryResidentPassword",
+        "summary": "Set an ENTRY resident password",
+        "parameters": [
+          { "$ref": "#/components/parameters/PersonId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/PasswordMutationBody" },
+        "responses": {
+          "204": { "$ref": "#/components/responses/NoContent" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/residents/{personId}/recovery": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "sendEntryResidentRecovery",
+        "summary": "Send canonical resident account recovery",
+        "parameters": [
+          { "$ref": "#/components/parameters/PersonId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/RecoveryBody" },
+        "responses": {
+          "202": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/residents/{personId}/status": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "setEntryResidentStatus",
+        "summary": "Activate or deactivate an ENTRY resident",
+        "parameters": [
+          { "$ref": "#/components/parameters/PersonId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/ActiveMutationBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/residents/{personId}/role": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "setEntryResidentRole",
+        "summary": "Change an ENTRY resident role",
+        "parameters": [
+          { "$ref": "#/components/parameters/PersonId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/RoleMutationBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/admins/{personId}/profile": {
+      "patch": {
+        "tags": ["ENTRY"],
+        "operationId": "updateEntryAdminProfile",
+        "summary": "Update an ENTRY administrator profile",
+        "parameters": [
+          { "$ref": "#/components/parameters/PersonId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/ProfileMutationBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/admins/{personId}/unit": {
+      "put": {
+        "tags": ["ENTRY"],
+        "operationId": "assignEntryAdminUnit",
+        "summary": "Assign an ENTRY administrator unit",
+        "parameters": [
+          { "$ref": "#/components/parameters/PersonId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/AdminUnitBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/guards": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "createEntryGuard",
+        "summary": "Create an ENTRY guard",
+        "parameters": [{ "$ref": "#/components/parameters/OperationIdHeader" }],
+        "requestBody": { "$ref": "#/components/requestBodies/GuardCreateBody" },
+        "responses": {
+          "201": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/guards/{personId}/role": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "setEntryGuardRole",
+        "summary": "Change an ENTRY guard role and scope",
+        "parameters": [
+          { "$ref": "#/components/parameters/PersonId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/GuardRoleBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/guards/{personId}/status": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "setEntryGuardStatus",
+        "summary": "Activate or deactivate an ENTRY guard",
+        "parameters": [
+          { "$ref": "#/components/parameters/PersonId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/ActiveMutationBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/qr-options": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "getEntryQrOptions",
+        "summary": "Read mobile store and authorized registration QR options",
+        "parameters": [{ "$ref": "#/components/parameters/CommunityIdQuery" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/QrOptionsResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/work-sessions": {
+      "get": {
+        "tags": ["ENTRY"],
+        "operationId": "listOwnEntryWorkSessions",
+        "summary": "List the actor's ENTRY work sessions",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/WorkSessionPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "startOwnEntryWorkSession",
+        "summary": "Start an ENTRY work session for the actor",
+        "parameters": [{ "$ref": "#/components/parameters/OperationIdHeader" }],
+        "requestBody": { "$ref": "#/components/requestBodies/WorkSessionStartBody" },
+        "responses": {
+          "201": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/work-sessions/{workSessionId}/stop": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "stopOwnEntryWorkSession",
+        "summary": "Stop the actor's active ENTRY work session",
+        "parameters": [
+          { "$ref": "#/components/parameters/WorkSessionId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/RevisionBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/work-sessions/{workSessionId}/cancel": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "cancelOwnEntryWorkSession",
+        "summary": "Cancel the actor's ENTRY work session",
+        "parameters": [
+          { "$ref": "#/components/parameters/WorkSessionId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/RevisionBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/push-devices": {
+      "post": {
+        "tags": ["ENTRY"],
+        "operationId": "registerOwnOpsPushDevice",
+        "summary": "Register the actor's native OPS push device",
+        "parameters": [{ "$ref": "#/components/parameters/OperationIdHeader" }],
+        "requestBody": { "$ref": "#/components/requestBodies/PushDeviceBody" },
+        "responses": {
+          "201": { "$ref": "#/components/responses/EntryMutationResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/entry/push-devices/{installationId}": {
+      "delete": {
+        "tags": ["ENTRY"],
+        "operationId": "deleteOwnOpsPushDevice",
+        "summary": "Delete the actor's native OPS push device",
+        "parameters": [
+          { "$ref": "#/components/parameters/InstallationId" },
+          { "$ref": "#/components/parameters/OperationIdHeader" }
+        ],
+        "responses": {
+          "204": { "$ref": "#/components/responses/NoContent" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/commercial/missions": {
+      "get": {
+        "tags": ["Commercial"],
+        "operationId": "listCommercialMissions",
+        "summary": "List authorized commercial missions",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/MissionPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/commercial/prospects": {
+      "get": {
+        "tags": ["Commercial"],
+        "operationId": "listCommercialProspects",
+        "summary": "List authorized commercial prospects",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/ProspectPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/commercial/proposals": {
+      "get": {
+        "tags": ["Commercial"],
+        "operationId": "listCommercialProposals",
+        "summary": "List authorized commercial proposals",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/ProposalPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/commercial/followups": {
+      "get": {
+        "tags": ["Commercial"],
+        "operationId": "listCommercialFollowups",
+        "summary": "List authorized commercial follow-ups",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/FollowupPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/commercial/visits": {
+      "get": {
+        "tags": ["Commercial"],
+        "operationId": "listCommercialVisits",
+        "summary": "List authorized typed visit projections",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/VisitPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/commercial/briefs": {
+      "get": {
+        "tags": ["Commercial"],
+        "operationId": "listCommercialBriefs",
+        "summary": "List authorized versioned intelligence brief projections",
+        "parameters": [
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/BriefPageResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/commands": {
+      "post": {
+        "tags": ["Operations"],
+        "operationId": "submitCommercialCommand",
+        "summary": "Submit one permanently idempotent commercial command",
+        "description": "The validated envelope is canonicalized with RFC 8785 and SHA-256. Identity is permanent on actorId plus operationId.",
+        "requestBody": { "$ref": "#/components/requestBodies/CommandBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/CommandReceiptResponse" },
+          "409": { "$ref": "#/components/responses/ErrorResponse" },
+          "422": { "$ref": "#/components/responses/ErrorResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/sync/snapshots": {
+      "post": {
+        "tags": ["Sync"],
+        "operationId": "createCommercialSnapshot",
+        "summary": "Create a fixed authorized commercial snapshot",
+        "requestBody": { "$ref": "#/components/requestBodies/SnapshotCreateBody" },
+        "responses": {
+          "201": { "$ref": "#/components/responses/SnapshotPageResponse" },
+          "410": { "$ref": "#/components/responses/ErrorResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/sync/snapshots/{snapshotId}": {
+      "get": {
+        "tags": ["Sync"],
+        "operationId": "getCommercialSnapshotPage",
+        "summary": "Read an immutable commercial snapshot page",
+        "parameters": [
+          { "$ref": "#/components/parameters/SnapshotId" },
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/SnapshotPageResponse" },
+          "410": { "$ref": "#/components/responses/ErrorResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/sync/changes": {
+      "get": {
+        "tags": ["Sync"],
+        "operationId": "getCommercialChanges",
+        "summary": "Read a fixed high-water commercial change page",
+        "parameters": [
+          { "$ref": "#/components/parameters/SyncCheckpoint" },
+          { "$ref": "#/components/parameters/PageCursor" },
+          { "$ref": "#/components/parameters/PageLimit" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/ChangePageResponse" },
+          "410": { "$ref": "#/components/responses/ErrorResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/photos/intents": {
+      "post": {
+        "tags": ["Photos"],
+        "operationId": "createPhotoIntent",
+        "summary": "Create a private single-object photo upload intent",
+        "requestBody": { "$ref": "#/components/requestBodies/PhotoIntentBody" },
+        "responses": {
+          "201": { "$ref": "#/components/responses/PhotoIntentResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/photos/{photoIntentId}/finalize": {
+      "post": {
+        "tags": ["Photos"],
+        "operationId": "finalizePhotoIntent",
+        "summary": "Verify and finalize uploaded photo bytes",
+        "parameters": [{ "$ref": "#/components/parameters/PhotoIntentId" }],
+        "requestBody": { "$ref": "#/components/requestBodies/PhotoFinalizeBody" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/PhotoMetadataResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/photos/{photoId}/access": {
+      "post": {
+        "tags": ["Photos"],
+        "operationId": "createPhotoReadCapability",
+        "summary": "Create a short object-scoped photo read capability",
+        "parameters": [{ "$ref": "#/components/parameters/PhotoId" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PhotoAccessResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "getOpsHealth",
+        "summary": "Read sanitized OPS dependency health",
+        "responses": {
+          "200": { "$ref": "#/components/responses/HealthResponse" },
+          "503": { "$ref": "#/components/responses/ErrorResponse" },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Supabase access token",
+        "description": "Verified request-scoped user token. Cookies and query tokens are not accepted."
+      }
+    },
+    "parameters": {
+      "OperationIdHeader": { "name": "X-Operation-Id", "in": "header", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "PageCursor": { "name": "cursor", "in": "query", "schema": { "type": "string", "minLength": 16, "maxLength": 4096 }, "description": "Opaque authenticated cursor" },
+      "SyncCheckpoint": { "name": "checkpoint", "in": "query", "required": true, "schema": { "type": "string", "minLength": 32, "maxLength": 4096 }, "description": "Opaque HMAC-authenticated checkpoint bound to environment, authority, actor, authorization scope, DTO version, and the last fully applied revision. Raw revision/ordinal watermarks are not accepted." },
+      "PageLimit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } },
+      "TicketId": { "name": "ticketId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "CommunityId": { "name": "communityId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "CommunityIdQuery": { "name": "communityId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+      "UnitId": { "name": "unitId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "PersonId": { "name": "personId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "WorkSessionId": { "name": "workSessionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "InstallationId": { "name": "installationId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "SnapshotId": { "name": "snapshotId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "PhotoIntentId": { "name": "photoIntentId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "PhotoId": { "name": "photoId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+    },
+    "requestBodies": {
+      "TicketMessageBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TicketMessageInput" } } } },
+      "StatusMutationBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StatusMutationInput" } } } },
+      "ActiveMutationBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ActiveMutationInput" } } } },
+      "RecoveryBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecoveryInput" } } } },
+      "RegistrationLaunchBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegistrationLaunchInput" } } } },
+      "UnitRenameBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UnitRenameInput" } } } },
+      "AssignmentBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AssignmentInput" } } } },
+      "ResidentInviteBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ResidentInviteInput" } } } },
+      "ResidentPasswordAccountBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ResidentPasswordAccountInput" } } } },
+      "ActivationSubjectBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ActivationSubjectInput" } } } },
+      "ActivationAccountBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ActivationAccountInput" } } } },
+      "ProfileMutationBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfileMutationInput" } } } },
+      "PasswordMutationBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PasswordMutationInput" } } } },
+      "RoleMutationBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RoleMutationInput" } } } },
+      "AdminUnitBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUnitInput" } } } },
+      "GuardCreateBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GuardCreateInput" } } } },
+      "GuardRoleBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GuardRoleInput" } } } },
+      "WorkSessionStartBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkSessionStartInput" } } } },
+      "RevisionBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RevisionInput" } } } },
+      "PushDeviceBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PushDeviceInput" } } } },
+      "CommandBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CommandEnvelope" } } } },
+      "SnapshotCreateBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SnapshotCreateInput" } } } },
+      "PhotoIntentBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PhotoIntentInput" } } } },
+      "PhotoFinalizeBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PhotoFinalizeInput" } } } }
+    },
+    "responses": {
+      "NoContent": { "description": "No content", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } } },
+      "ErrorResponse": { "description": "Stable JSON error", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+      "SessionResponse": { "description": "Verified current session", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } } },
+      "TicketPageResponse": { "description": "Authorized ticket page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TicketPage" } } } },
+      "TicketResponse": { "description": "Authorized ticket", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ticket" } } } },
+      "CommunityPageResponse": { "description": "Authorized community page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CommunityPage" } } } },
+      "CommunityResponse": { "description": "Authorized community", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Community" } } } },
+      "DestinationPageResponse": { "description": "Community destinations", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DestinationPage" } } } },
+      "RegistrationResponse": { "description": "Registration state", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegistrationState" } } } },
+      "RegistrationLinkResponse": { "description": "Sensitive registration link", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegistrationLink" } } } },
+      "RegistrationProgressResponse": { "description": "Registration progress", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegistrationProgress" } } } },
+      "PersonPageResponse": { "description": "Authorized person page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PersonPage" } } } },
+      "UnitResponse": { "description": "Authorized unit", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Unit" } } } },
+      "EntryMutationResponse": { "description": "Idempotent ENTRY mutation result", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EntryMutationResult" } } } },
+      "ActivationPinResponse": { "description": "One-time activation PIN; never logged", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ActivationPinResult" } } } },
+      "QrOptionsResponse": { "description": "Store links and authorized registration option", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QrOptions" } } } },
+      "WorkSessionPageResponse": { "description": "Own work sessions", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkSessionPage" } } } },
+      "MissionPageResponse": { "description": "Authorized typed mission page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MissionPage" } } } },
+      "ProspectPageResponse": { "description": "Authorized typed lead/provisional prospect page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProspectPage" } } } },
+      "ProposalPageResponse": { "description": "Authorized typed proposal page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProposalPage" } } } },
+      "FollowupPageResponse": { "description": "Authorized typed follow-up page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FollowupPage" } } } },
+      "VisitPageResponse": { "description": "Authorized typed visit page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VisitPage" } } } },
+      "BriefPageResponse": { "description": "Authorized typed brief page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BriefPage" } } } },
+      "CommandReceiptResponse": { "description": "Durable command receipt", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CommandReceipt" } } } },
+      "SnapshotPageResponse": { "description": "Immutable authorized snapshot page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SnapshotPage" } } } },
+      "ChangePageResponse": { "description": "Fixed high-water change page", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChangePage" } } } },
+      "PhotoIntentResponse": { "description": "Single-object short upload capability", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PhotoIntentResult" } } } },
+      "PhotoMetadataResponse": { "description": "Verified finalized photo metadata", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PhotoMetadata" } } } },
+      "PhotoAccessResponse": { "description": "Short object-scoped read capability", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PhotoAccess" } } } },
+      "HealthResponse": { "description": "Sanitized dependency health", "headers": { "Cache-Control": { "$ref": "#/components/headers/NoStore" } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } } }
+    },
+    "headers": {
+      "NoStore": { "description": "Sensitive API responses are never cached", "schema": { "type": "string", "const": "no-store" } }
+    },
+    "schemas": {
+      "ErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": { "error": { "$ref": "#/components/schemas/Error" } }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message", "correlationId"],
+        "properties": {
+          "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,63}$" },
+          "message": { "type": "string", "maxLength": 500 },
+          "correlationId": { "type": "string", "format": "uuid" },
+          "details": { "type": "object", "additionalProperties": true }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["userId", "sessionId", "principal", "effectivePermissions", "scopeHash"],
+        "properties": {
+          "userId": { "type": "string", "format": "uuid" },
+          "sessionId": { "type": "string", "format": "uuid" },
+          "principal": { "type": "string", "const": "superadmin:owner" },
+          "effectivePermissions": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^ops\\." } },
+          "scopeHash": { "$ref": "#/components/schemas/Sha256" }
+        }
+      },
+      "PageMeta": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["hasMore"],
+        "properties": {
+          "nextCursor": { "type": ["string", "null"] },
+          "hasMore": { "type": "boolean" }
+        }
+      },
+      "Ticket": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "communityId", "subject", "status", "revision", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "communityId": { "type": "string", "format": "uuid" },
+          "requesterId": { "type": ["string", "null"], "format": "uuid" },
+          "subject": { "type": "string", "maxLength": 200 },
+          "status": { "type": "string", "maxLength": 40 },
+          "revision": { "$ref": "#/components/schemas/Revision" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "TicketPage": { "$ref": "#/components/schemas/TicketPageObject" },
+      "TicketPageObject": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "page"],
+        "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Ticket" } }, "page": { "$ref": "#/components/schemas/PageMeta" } }
+      },
+      "Community": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "active", "revision"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "maxLength": 200 },
+          "active": { "type": "boolean" },
+          "revision": { "$ref": "#/components/schemas/Revision" }
+        }
+      },
+      "CommunityPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "page"],
+        "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Community" } }, "page": { "$ref": "#/components/schemas/PageMeta" } }
+      },
+      "Destination": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "kind"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "label": { "type": "string", "maxLength": 200 }, "kind": { "type": "string", "maxLength": 40 } }
+      },
+      "DestinationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items"],
+        "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Destination" } } }
+      },
+      "RegistrationState": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["communityId", "status", "revision"],
+        "properties": { "communityId": { "type": "string", "format": "uuid" }, "status": { "type": "string", "maxLength": 40 }, "revision": { "$ref": "#/components/schemas/Revision" } }
+      },
+      "RegistrationLink": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "expiresAt", "revision"],
+        "properties": { "url": { "type": "string", "format": "uri", "maxLength": 2048 }, "expiresAt": { "type": ["string", "null"], "format": "date-time" }, "revision": { "$ref": "#/components/schemas/Revision" } }
+      },
+      "RegistrationProgress": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["communityId", "totalUnits", "activatedUnits", "pendingUnits"],
+        "properties": { "communityId": { "type": "string", "format": "uuid" }, "totalUnits": { "type": "integer", "minimum": 0 }, "activatedUnits": { "type": "integer", "minimum": 0 }, "pendingUnits": { "type": "integer", "minimum": 0 } }
+      },
+      "Person": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "displayName", "role", "active", "revision"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "displayName": { "type": "string", "maxLength": 200 }, "email": { "type": ["string", "null"], "format": "email" }, "role": { "type": "string", "maxLength": 40 }, "active": { "type": "boolean" }, "revision": { "$ref": "#/components/schemas/Revision" } }
+      },
+      "PersonPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "page"],
+        "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Person" } }, "page": { "$ref": "#/components/schemas/PageMeta" } }
+      },
+      "Unit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "communityId", "label", "active", "revision"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "communityId": { "type": "string", "format": "uuid" }, "label": { "type": "string", "maxLength": 120 }, "active": { "type": "boolean" }, "residentId": { "type": ["string", "null"], "format": "uuid" }, "revision": { "$ref": "#/components/schemas/Revision" } }
+      },
+      "EntryMutationResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operationId", "resourceId", "revision", "status", "correlationId"],
+        "properties": { "operationId": { "type": "string", "format": "uuid" }, "resourceId": { "type": "string", "format": "uuid" }, "revision": { "$ref": "#/components/schemas/Revision" }, "status": { "type": "string", "enum": ["accepted", "completed", "compensated", "pending_external_effect"] }, "correlationId": { "type": "string", "format": "uuid" } }
+      },
+      "TicketMessageInput": { "type": "object", "additionalProperties": false, "required": ["body", "expectedRevision"], "properties": { "body": { "type": "string", "minLength": 1, "maxLength": 4000 }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "StatusMutationInput": { "type": "object", "additionalProperties": false, "required": ["status", "expectedRevision"], "properties": { "status": { "type": "string", "minLength": 1, "maxLength": 40 }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "ActiveMutationInput": { "type": "object", "additionalProperties": false, "required": ["active", "expectedRevision"], "properties": { "active": { "type": "boolean" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "RecoveryInput": { "type": "object", "additionalProperties": false, "required": ["delivery"], "properties": { "delivery": { "type": "string", "enum": ["email", "canonical_edge_function"] } } },
+      "RegistrationLaunchInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "confirmed", "expectedRevision"],
+        "properties": {
+          "source": {
+            "oneOf": [
+              { "type": "object", "additionalProperties": false, "required": ["kind", "unitIds"], "properties": { "kind": { "const": "existing_units" }, "unitIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "format": "uuid" } } } },
+              { "type": "object", "additionalProperties": false, "required": ["kind", "unitLabels"], "properties": { "kind": { "const": "resident_provided_units" }, "unitLabels": { "type": "array", "minItems": 1, "maxItems": 500, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 120 } } } }
+            ]
+          },
+          "confirmed": { "type": "boolean", "const": true },
+          "expectedRevision": { "$ref": "#/components/schemas/Revision" }
+        }
+      },
+      "UnitRenameInput": { "type": "object", "additionalProperties": false, "required": ["label", "expectedRevision"], "properties": { "label": { "type": "string", "minLength": 1, "maxLength": 120 }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "AssignmentInput": { "type": "object", "additionalProperties": false, "required": ["residentId", "expectedRevision"], "properties": { "residentId": { "type": ["string", "null"], "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "ResidentInviteInput": { "type": "object", "additionalProperties": false, "required": ["email", "communityId", "unitId", "displayName"], "properties": { "email": { "type": "string", "format": "email" }, "communityId": { "type": "string", "format": "uuid" }, "unitId": { "type": "string", "format": "uuid" }, "displayName": { "type": "string", "minLength": 1, "maxLength": 200 } } },
+      "ResidentPasswordAccountInput": { "type": "object", "additionalProperties": false, "required": ["email", "communityId", "unitId", "displayName", "password"], "properties": { "email": { "type": "string", "format": "email" }, "communityId": { "type": "string", "format": "uuid" }, "unitId": { "type": "string", "format": "uuid" }, "displayName": { "type": "string", "minLength": 1, "maxLength": 200 }, "password": { "type": "string", "minLength": 12, "maxLength": 256, "writeOnly": true } } },
+      "ActivationSubjectInput": { "type": "object", "additionalProperties": false, "required": ["personId", "expectedRevision"], "properties": { "personId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "ActivationAccountInput": { "type": "object", "additionalProperties": false, "required": ["personId", "expectedRevision", "pin", "password"], "properties": { "personId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" }, "pin": { "type": "string", "minLength": 4, "maxLength": 20, "writeOnly": true }, "password": { "type": "string", "minLength": 12, "maxLength": 256, "writeOnly": true } } },
+      "ActivationPinResult": { "type": "object", "additionalProperties": false, "required": ["operationId", "pin", "expiresAt"], "properties": { "operationId": { "type": "string", "format": "uuid" }, "pin": { "type": "string", "minLength": 4, "maxLength": 20, "writeOnly": true }, "expiresAt": { "type": "string", "format": "date-time" } } },
+      "ProfileMutationInput": { "type": "object", "additionalProperties": false, "required": ["expectedRevision"], "minProperties": 2, "properties": { "displayName": { "type": "string", "minLength": 1, "maxLength": 200 }, "email": { "type": "string", "format": "email" }, "phone": { "type": ["string", "null"], "maxLength": 40 }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "PasswordMutationInput": { "type": "object", "additionalProperties": false, "required": ["password", "expectedRevision"], "properties": { "password": { "type": "string", "minLength": 12, "maxLength": 256, "writeOnly": true }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "RoleMutationInput": { "type": "object", "additionalProperties": false, "required": ["role", "expectedRevision"], "properties": { "role": { "type": "string", "maxLength": 40 }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "AdminUnitInput": { "type": "object", "additionalProperties": false, "required": ["communityId", "unitId", "expectedRevision"], "properties": { "communityId": { "type": "string", "format": "uuid" }, "unitId": { "type": ["string", "null"], "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "GuardCreateInput": { "type": "object", "additionalProperties": false, "required": ["communityId", "displayName", "role"], "properties": { "communityId": { "type": "string", "format": "uuid" }, "displayName": { "type": "string", "minLength": 1, "maxLength": 200 }, "email": { "type": ["string", "null"], "format": "email" }, "role": { "type": "string", "maxLength": 40 } } },
+      "GuardRoleInput": { "type": "object", "additionalProperties": false, "required": ["role", "communityId", "expectedRevision"], "properties": { "role": { "type": "string", "maxLength": 40 }, "communityId": { "type": "string", "format": "uuid" }, "unitId": { "type": ["string", "null"], "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "WorkSessionStartInput": { "type": "object", "additionalProperties": false, "required": ["target"], "properties": { "target": { "type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": { "kind": { "type": "string", "enum": ["community", "ticket", "person", "unit"] }, "id": { "type": "string", "format": "uuid" } } } } },
+      "RevisionInput": { "type": "object", "additionalProperties": false, "required": ["expectedRevision"], "properties": { "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "PushDeviceInput": { "type": "object", "additionalProperties": false, "required": ["installationId", "platform", "token"], "properties": { "installationId": { "type": "string", "format": "uuid" }, "platform": { "type": "string", "enum": ["ios", "android"] }, "token": { "type": "string", "minLength": 16, "maxLength": 4096, "writeOnly": true } } },
+      "QrOptions": { "type": "object", "additionalProperties": false, "required": ["iosStoreUrl", "androidStoreUrl"], "properties": { "iosStoreUrl": { "type": "string", "format": "uri" }, "androidStoreUrl": { "type": "string", "format": "uri" }, "registrationUrl": { "type": ["string", "null"], "format": "uri" } } },
+      "WorkSession": { "type": "object", "additionalProperties": false, "required": ["id", "status", "startedAt", "revision"], "properties": { "id": { "type": "string", "format": "uuid" }, "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED", "CANCELLED"] }, "startedAt": { "type": "string", "format": "date-time" }, "endedAt": { "type": ["string", "null"], "format": "date-time" }, "revision": { "$ref": "#/components/schemas/Revision" } } },
+      "WorkSessionPage": { "type": "object", "additionalProperties": false, "required": ["items", "page"], "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/WorkSession" } }, "page": { "$ref": "#/components/schemas/PageMeta" } } },
+      "Revision": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,18})$", "description": "Unsigned decimal-string transport for a PostgreSQL bigint revision; the server additionally enforces <= 9223372036854775807. JSON numbers are never accepted." },
+      "Sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+      "SubjectRef": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/LeadSubjectRef" },
+          { "$ref": "#/components/schemas/ProvisionalSubjectRef" }
+        ],
+        "discriminator": { "propertyName": "kind", "mapping": { "lead": "#/components/schemas/LeadSubjectRef", "provisionalDiscovery": "#/components/schemas/ProvisionalSubjectRef" } }
+      },
+      "LeadSubjectRef": { "type": "object", "additionalProperties": false, "required": ["kind", "leadId"], "properties": { "kind": { "const": "lead" }, "leadId": { "type": "string", "format": "uuid" } } },
+      "ProvisionalSubjectRef": { "type": "object", "additionalProperties": false, "required": ["kind", "provisionalDiscoveryId"], "properties": { "kind": { "const": "provisionalDiscovery" }, "provisionalDiscoveryId": { "type": "string", "format": "uuid" } } },
+      "GeoSample": { "type": "object", "additionalProperties": false, "required": ["latitude", "longitude", "source", "capturedAt"], "properties": { "latitude": { "type": "number", "minimum": -90, "maximum": 90 }, "longitude": { "type": "number", "minimum": -180, "maximum": 180 }, "accuracyMeters": { "type": ["number", "null"], "minimum": 0 }, "source": { "type": "string", "enum": ["device_gps", "user_selected", "imported", "corrected"] }, "capturedAt": { "type": "string", "format": "date-time" } } },
+      "LocationCapture": { "oneOf": [{ "$ref": "#/components/schemas/CapturedLocation" }, { "$ref": "#/components/schemas/UncapturedLocation" }], "discriminator": { "propertyName": "status", "mapping": { "captured": "#/components/schemas/CapturedLocation", "denied": "#/components/schemas/UncapturedLocation", "unavailable": "#/components/schemas/UncapturedLocation", "not_requested": "#/components/schemas/UncapturedLocation" } } },
+      "CapturedLocation": { "type": "object", "additionalProperties": false, "required": ["status", "sample"], "properties": { "status": { "const": "captured" }, "sample": { "$ref": "#/components/schemas/GeoSample" } } },
+      "UncapturedLocation": { "type": "object", "additionalProperties": false, "required": ["status"], "properties": { "status": { "type": "string", "enum": ["denied", "unavailable", "not_requested"] }, "reason": { "type": ["string", "null"], "maxLength": 240 } } },
+      "TechnologyStatus": { "type": "string", "enum": ["no_system", "existing_system", "unknown"], "description": "Canonical V03 Digital system answer. No second system/outcome question exists." },
+      "Receptivity": { "type": "string", "enum": ["good", "neutral", "poor", "unknown"] },
+      "HousingObservation": { "type": "object", "additionalProperties": false, "required": ["count", "provenance"], "properties": { "count": { "type": "integer", "minimum": 0, "maximum": 1000000 }, "provenance": { "type": "string", "enum": ["operator_estimate", "third_party_report", "verified_source", "unknown"] }, "sourceNote": { "type": ["string", "null"], "maxLength": 500 } } },
+      "VisitAchievement": { "type": "string", "enum": ["proposal_delivered", "contact_obtained", "meeting_held", "business_card_delivered"] },
+      "NextAction": { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "type": "string", "enum": ["prepare_proposal", "deliver_proposal", "follow_up", "arrange_demo", "identify_contact", "no_further_action"] }, "note": { "type": ["string", "null"], "maxLength": 500 } }, "description": "Optional V03 next action. Omission means Not defined yet; no sentinel value is persisted." },
+      "TargetCompletionIntent": { "type": "object", "additionalProperties": false, "required": ["completeTarget", "missionId", "targetId", "missionExpectedRevision", "targetExpectedRevision"], "properties": { "completeTarget": { "const": true }, "missionId": { "type": "string", "format": "uuid" }, "targetId": { "type": "string", "format": "uuid" }, "missionExpectedRevision": { "$ref": "#/components/schemas/Revision" }, "targetExpectedRevision": { "$ref": "#/components/schemas/Revision" } }, "description": "Explicit optional request to complete the selected target in the same transaction as the visit. The target must already belong to missionId and reference the visit subject. It never closes or changes the lead/provisional subject." },
+      "BriefProvenance": { "type": "object", "additionalProperties": false, "required": ["sourceKind", "sourceCapturedAt"], "properties": { "sourceKind": { "type": "string", "enum": ["post_mission_conversation", "operator_edit", "imported"] }, "sourceCapturedAt": { "type": "string", "format": "date-time" }, "sourceRef": { "type": ["string", "null"], "maxLength": 200 }, "sourceNote": { "type": ["string", "null"], "maxLength": 500 } } },
+      "BriefActionDecision": { "oneOf": [{ "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "accept_suggested" } } }, { "type": "object", "additionalProperties": false, "required": ["kind", "approvedNextAction"], "properties": { "kind": { "const": "replace" }, "approvedNextAction": { "$ref": "#/components/schemas/NextAction" } } }, { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "no_action" } } }], "discriminator": { "propertyName": "kind" } },
+      "CommandEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operationId", "issuedAt", "command"],
+        "properties": {
+          "operationId": { "type": "string", "format": "uuid" },
+          "issuedAt": { "type": "string", "format": "date-time" },
+          "command": { "$ref": "#/components/schemas/CommercialCommand" }
+        }
+      },
+      "CommercialCommand": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/CreateMissionCommand" },
+          { "$ref": "#/components/schemas/UpdateMissionCommand" },
+          { "$ref": "#/components/schemas/StartMissionCommand" },
+          { "$ref": "#/components/schemas/PauseMissionCommand" },
+          { "$ref": "#/components/schemas/FinishMissionCommand" },
+          { "$ref": "#/components/schemas/ReopenMissionCommand" },
+          { "$ref": "#/components/schemas/AddTargetCommand" },
+          { "$ref": "#/components/schemas/ReorderTargetsCommand" },
+          { "$ref": "#/components/schemas/SelectTargetCommand" },
+          { "$ref": "#/components/schemas/SkipTargetCommand" },
+          { "$ref": "#/components/schemas/PostponeTargetCommand" },
+          { "$ref": "#/components/schemas/RestoreTargetCommand" },
+          { "$ref": "#/components/schemas/CompleteTargetCommand" },
+          { "$ref": "#/components/schemas/RemoveTargetCommand" },
+          { "$ref": "#/components/schemas/CreateProspectCommand" },
+          { "$ref": "#/components/schemas/UpdateProspectCommand" },
+          { "$ref": "#/components/schemas/RecordVisitCommand" },
+          { "$ref": "#/components/schemas/RecordDiscoveryVisitCommand" },
+          { "$ref": "#/components/schemas/PromoteDiscoveryCommand" },
+          { "$ref": "#/components/schemas/CorrectLocationCommand" },
+          { "$ref": "#/components/schemas/PrepareProposalCommand" },
+          { "$ref": "#/components/schemas/MarkProposalReadyCommand" },
+          { "$ref": "#/components/schemas/DeliverProposalCommand" },
+          { "$ref": "#/components/schemas/RecordFollowupCommand" },
+          { "$ref": "#/components/schemas/CreateBriefVersionCommand" },
+          { "$ref": "#/components/schemas/ApproveBriefCommand" },
+          { "$ref": "#/components/schemas/AttachPhotoCommand" }
+        ],
+        "discriminator": { "propertyName": "type" }
+      },
+      "CreateMissionCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "title"], "properties": { "type": { "const": "create_mission" }, "missionId": { "type": "string", "format": "uuid" }, "title": { "type": "string", "minLength": 1, "maxLength": 200 }, "scheduledFor": { "type": ["string", "null"], "format": "date-time" } } },
+      "UpdateMissionCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "expectedRevision"], "minProperties": 4, "properties": { "type": { "const": "update_mission" }, "missionId": { "type": "string", "format": "uuid" }, "title": { "type": "string", "minLength": 1, "maxLength": 200 }, "scheduledFor": { "type": ["string", "null"], "format": "date-time" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "StartMissionCommand": { "$ref": "#/components/schemas/MissionStateStart" },
+      "MissionStateStart": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "expectedRevision"], "properties": { "type": { "const": "start_mission" }, "missionId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "PauseMissionCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "expectedRevision"], "properties": { "type": { "const": "pause_mission" }, "missionId": { "type": "string", "format": "uuid" }, "reason": { "type": ["string", "null"], "maxLength": 500 }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "FinishMissionCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "expectedRevision"], "properties": { "type": { "const": "finish_mission" }, "missionId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "ReopenMissionCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "expectedRevision", "reason"], "properties": { "type": { "const": "reopen_mission" }, "missionId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" }, "reason": { "type": "string", "minLength": 1, "maxLength": 500 } } },
+      "AddTargetCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "targetId", "subjectRef", "missionExpectedRevision"], "properties": { "type": { "const": "add_target" }, "missionId": { "type": "string", "format": "uuid" }, "targetId": { "type": "string", "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "missionExpectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "ReorderTargetsCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "orderedTargetIds", "missionExpectedRevision"], "properties": { "type": { "const": "reorder_targets" }, "missionId": { "type": "string", "format": "uuid" }, "orderedTargetIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "format": "uuid" } }, "missionExpectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "SelectTargetCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "targetId", "missionExpectedRevision", "targetExpectedRevision"], "properties": { "type": { "const": "select_target" }, "missionId": { "type": "string", "format": "uuid" }, "targetId": { "type": "string", "format": "uuid" }, "missionExpectedRevision": { "$ref": "#/components/schemas/Revision" }, "targetExpectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "SkipTargetCommand": { "$ref": "#/components/schemas/TargetReasonSkip" },
+      "TargetReasonSkip": { "type": "object", "additionalProperties": false, "required": ["type", "targetId", "expectedRevision", "reason"], "properties": { "type": { "const": "skip_target" }, "targetId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" }, "reason": { "type": "string", "minLength": 1, "maxLength": 500 } } },
+      "PostponeTargetCommand": { "type": "object", "additionalProperties": false, "required": ["type", "targetId", "expectedRevision", "until"], "properties": { "type": { "const": "postpone_target" }, "targetId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" }, "until": { "type": "string", "format": "date-time" }, "reason": { "type": ["string", "null"], "maxLength": 500 } } },
+      "RestoreTargetCommand": { "type": "object", "additionalProperties": false, "required": ["type", "targetId", "expectedRevision"], "properties": { "type": { "const": "restore_target" }, "targetId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "CompleteTargetCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "targetId", "subjectRef", "missionExpectedRevision", "targetExpectedRevision"], "properties": { "type": { "const": "complete_target" }, "missionId": { "type": "string", "format": "uuid" }, "targetId": { "type": "string", "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "missionExpectedRevision": { "$ref": "#/components/schemas/Revision" }, "targetExpectedRevision": { "$ref": "#/components/schemas/Revision" } }, "description": "Explicit standalone target completion. The target must belong to the mission and reference subjectRef. Only target/mission route state changes; the subject is not implicitly closed." },
+      "RemoveTargetCommand": { "type": "object", "additionalProperties": false, "required": ["type", "missionId", "targetId", "missionExpectedRevision", "targetExpectedRevision"], "properties": { "type": { "const": "remove_target" }, "missionId": { "type": "string", "format": "uuid" }, "targetId": { "type": "string", "format": "uuid" }, "missionExpectedRevision": { "$ref": "#/components/schemas/Revision" }, "targetExpectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "CreateProspectCommand": { "type": "object", "additionalProperties": false, "required": ["type", "leadId", "name"], "properties": { "type": { "const": "create_prospect" }, "leadId": { "type": "string", "format": "uuid" }, "name": { "type": "string", "minLength": 1, "maxLength": 200 }, "technologyStatus": { "$ref": "#/components/schemas/TechnologyStatus" }, "receptivity": { "$ref": "#/components/schemas/Receptivity" }, "housingObservation": { "$ref": "#/components/schemas/HousingObservation" }, "notes": { "type": ["string", "null"], "maxLength": 4000 }, "nextAction": { "$ref": "#/components/schemas/NextAction" }, "sourceSystem": { "type": ["string", "null"], "maxLength": 80 }, "sourceRef": { "type": ["string", "null"], "maxLength": 200 } } },
+      "UpdateProspectCommand": { "type": "object", "additionalProperties": false, "required": ["type", "leadId", "expectedRevision"], "minProperties": 4, "properties": { "type": { "const": "update_prospect" }, "leadId": { "type": "string", "format": "uuid" }, "name": { "type": "string", "minLength": 1, "maxLength": 200 }, "technologyStatus": { "$ref": "#/components/schemas/TechnologyStatus" }, "receptivity": { "$ref": "#/components/schemas/Receptivity" }, "housingObservation": { "$ref": "#/components/schemas/HousingObservation" }, "notes": { "type": ["string", "null"], "maxLength": 4000 }, "nextAction": { "oneOf": [{ "$ref": "#/components/schemas/NextAction" }, { "type": "null" }] }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "ProposalDeliveryEvidence": { "type": "object", "additionalProperties": false, "required": ["proposalId", "deliveredAt", "method"], "properties": { "proposalId": { "type": "string", "format": "uuid" }, "deliveredAt": { "type": "string", "format": "date-time" }, "method": { "type": "string", "enum": ["in_person", "email", "messaging", "other"] }, "evidencePhotoId": { "type": ["string", "null"], "format": "uuid" } } },
+      "RecordVisitCommand": { "type": "object", "additionalProperties": false, "required": ["type", "visitId", "subjectRef", "capturedAt", "technologyStatus", "receptivity", "locationCapture", "subjectExpectedRevision"], "properties": { "type": { "const": "record_visit" }, "visitId": { "type": "string", "format": "uuid" }, "missionId": { "type": ["string", "null"], "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "capturedAt": { "type": "string", "format": "date-time" }, "technologyStatus": { "$ref": "#/components/schemas/TechnologyStatus" }, "receptivity": { "$ref": "#/components/schemas/Receptivity" }, "housingObservation": { "$ref": "#/components/schemas/HousingObservation" }, "notes": { "type": ["string", "null"], "maxLength": 4000 }, "achievements": { "type": "array", "uniqueItems": true, "maxItems": 4, "items": { "$ref": "#/components/schemas/VisitAchievement" } }, "nextAction": { "$ref": "#/components/schemas/NextAction" }, "locationCapture": { "$ref": "#/components/schemas/LocationCapture" }, "proposalEvidence": { "$ref": "#/components/schemas/ProposalDeliveryEvidence" }, "targetCompletion": { "$ref": "#/components/schemas/TargetCompletionIntent" }, "subjectExpectedRevision": { "$ref": "#/components/schemas/Revision" } }, "allOf": [{ "if": { "properties": { "achievements": { "contains": { "const": "proposal_delivered" } } }, "required": ["achievements"] }, "then": { "properties": { "proposalEvidence": {} }, "required": ["proposalEvidence"] } }] },
+      "RecordDiscoveryVisitCommand": { "type": "object", "additionalProperties": false, "required": ["type", "provisionalDiscoveryId", "visitId", "capturedAt", "technologyStatus", "receptivity", "locationCapture"], "properties": { "type": { "const": "record_discovery_visit" }, "provisionalDiscoveryId": { "type": "string", "format": "uuid" }, "visitId": { "type": "string", "format": "uuid" }, "missionId": { "type": ["string", "null"], "format": "uuid" }, "capturedAt": { "type": "string", "format": "date-time" }, "observedName": { "type": ["string", "null"], "maxLength": 200 }, "technologyStatus": { "$ref": "#/components/schemas/TechnologyStatus" }, "receptivity": { "$ref": "#/components/schemas/Receptivity" }, "housingObservation": { "$ref": "#/components/schemas/HousingObservation" }, "notes": { "type": ["string", "null"], "maxLength": 4000 }, "achievements": { "type": "array", "uniqueItems": true, "maxItems": 4, "items": { "$ref": "#/components/schemas/VisitAchievement" } }, "nextAction": { "$ref": "#/components/schemas/NextAction" }, "locationCapture": { "$ref": "#/components/schemas/LocationCapture" }, "proposalEvidence": { "$ref": "#/components/schemas/ProposalDeliveryEvidence" }, "targetCompletion": { "$ref": "#/components/schemas/TargetCompletionIntent" } }, "allOf": [{ "if": { "properties": { "achievements": { "contains": { "const": "proposal_delivered" } } }, "required": ["achievements"] }, "then": { "properties": { "proposalEvidence": {} }, "required": ["proposalEvidence"] } }] },
+      "PromoteDiscoveryCommand": { "type": "object", "additionalProperties": false, "required": ["type", "provisionalDiscoveryId", "leadId", "realIdentity", "expectedRevision"], "properties": { "type": { "const": "promote_discovery_to_lead" }, "provisionalDiscoveryId": { "type": "string", "format": "uuid" }, "leadId": { "type": "string", "format": "uuid" }, "realIdentity": { "type": "object", "additionalProperties": false, "required": ["name", "source"], "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 200 }, "source": { "type": "string", "enum": ["verified_user_entry", "selected_existing_identity"] }, "existingLeadId": { "type": ["string", "null"], "format": "uuid" } } }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "CorrectLocationCommand": { "type": "object", "additionalProperties": false, "required": ["type", "visitId", "expectedRevision", "correctedLocation", "reason"], "properties": { "type": { "const": "correct_location" }, "visitId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" }, "correctedLocation": { "$ref": "#/components/schemas/GeoSample" }, "reason": { "type": "string", "minLength": 1, "maxLength": 500 } } },
+      "PrepareProposalCommand": { "type": "object", "additionalProperties": false, "required": ["type", "proposalId", "subjectRef", "currency", "amountMinor"], "properties": { "type": { "const": "prepare_proposal" }, "proposalId": { "type": "string", "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }, "amountMinor": { "type": "integer", "minimum": 0 }, "sourceDocumentRef": { "type": ["string", "null"], "maxLength": 200 } } },
+      "MarkProposalReadyCommand": { "type": "object", "additionalProperties": false, "required": ["type", "proposalId", "expectedRevision"], "properties": { "type": { "const": "mark_proposal_ready" }, "proposalId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "DeliverProposalCommand": { "type": "object", "additionalProperties": false, "required": ["type", "proposalId", "expectedRevision", "deliveredAt", "method"], "properties": { "type": { "const": "deliver_proposal" }, "proposalId": { "type": "string", "format": "uuid" }, "expectedRevision": { "$ref": "#/components/schemas/Revision" }, "deliveredAt": { "type": "string", "format": "date-time" }, "method": { "type": "string", "enum": ["in_person", "email", "messaging", "other"] }, "evidencePhotoId": { "type": ["string", "null"], "format": "uuid" } } },
+      "RecordFollowupCommand": { "type": "object", "additionalProperties": false, "required": ["type", "followupId", "subjectRef", "dueAt"], "properties": { "type": { "const": "record_followup" }, "followupId": { "type": "string", "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "dueAt": { "type": "string", "format": "date-time" }, "notes": { "type": ["string", "null"], "maxLength": 2000 } } },
+      "CreateBriefVersionCommand": { "type": "object", "additionalProperties": false, "required": ["type", "briefId", "versionId", "subjectRef", "summary", "provenance", "supersedesVersionId", "briefExpectedRevision"], "properties": { "type": { "const": "create_brief_version" }, "briefId": { "type": "string", "format": "uuid" }, "versionId": { "type": "string", "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "summary": { "type": "string", "minLength": 1, "maxLength": 280 }, "suggestedNextAction": { "$ref": "#/components/schemas/NextAction" }, "provenance": { "$ref": "#/components/schemas/BriefProvenance" }, "supersedesVersionId": { "type": ["string", "null"], "format": "uuid" }, "briefExpectedRevision": { "oneOf": [{ "$ref": "#/components/schemas/Revision" }, { "type": "null" }] } }, "description": "For the first version, supersedesVersionId and briefExpectedRevision are null. Later versions require both values and the server verifies the referenced current version/revision." },
+      "ApproveBriefCommand": { "type": "object", "additionalProperties": false, "required": ["type", "briefId", "versionId", "briefExpectedRevision", "actionDecision"], "properties": { "type": { "const": "approve_brief" }, "briefId": { "type": "string", "format": "uuid" }, "versionId": { "type": "string", "format": "uuid" }, "briefExpectedRevision": { "$ref": "#/components/schemas/Revision" }, "actionDecision": { "$ref": "#/components/schemas/BriefActionDecision" } }, "description": "Approves one immutable brief version and explicitly accepts, replaces, or clears its suggested next action." },
+      "AttachPhotoCommand": { "type": "object", "additionalProperties": false, "required": ["type", "photoId", "subjectRef", "subjectExpectedRevision"], "properties": { "type": { "const": "attach_photo" }, "photoId": { "type": "string", "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "visitId": { "type": ["string", "null"], "format": "uuid" }, "subjectExpectedRevision": { "$ref": "#/components/schemas/Revision" } } },
+      "CommandReceipt": { "type": "object", "additionalProperties": false, "required": ["operationId", "requestHash", "commandType", "status", "revision", "committedAt", "correlationId", "aggregateRevisions"], "properties": { "operationId": { "type": "string", "format": "uuid" }, "requestHash": { "$ref": "#/components/schemas/Sha256" }, "commandType": { "type": "string" }, "status": { "type": "string", "const": "committed" }, "revision": { "$ref": "#/components/schemas/Revision" }, "committedAt": { "type": "string", "format": "date-time" }, "correlationId": { "type": "string", "format": "uuid" }, "aggregateRevisions": { "type": "array", "items": { "$ref": "#/components/schemas/AggregateRevision" } } } },
+      "AggregateRevision": { "type": "object", "additionalProperties": false, "required": ["aggregateType", "aggregateId", "revision"], "properties": { "aggregateType": { "type": "string", "maxLength": 80 }, "aggregateId": { "type": "string", "format": "uuid" }, "revision": { "$ref": "#/components/schemas/Revision" } } },
+      "SnapshotCreateInput": { "type": "object", "additionalProperties": false, "required": ["dtoVersion"], "properties": { "dtoVersion": { "type": "string", "const": "ops-v1" }, "pageLimit": { "type": "integer", "minimum": 1, "maximum": 200, "default": 100 } } },
+      "EntityType": { "type": "string", "enum": ["mission", "target", "lead", "provisionalDiscovery", "visit", "proposal", "followup", "brief", "photo", "activity"] },
+      "MissionProjection": { "type": "object", "additionalProperties": false, "required": ["title", "status", "orderedTargetIds", "selectedTargetId"], "properties": { "title": { "type": "string", "maxLength": 200 }, "status": { "type": "string", "enum": ["planned", "active", "paused", "finished"] }, "scheduledFor": { "type": ["string", "null"], "format": "date-time" }, "orderedTargetIds": { "type": "array", "uniqueItems": true, "items": { "type": "string", "format": "uuid" } }, "selectedTargetId": { "type": ["string", "null"], "format": "uuid" } } },
+      "TargetProjection": { "type": "object", "additionalProperties": false, "required": ["missionId", "subjectRef", "status", "position"], "properties": { "missionId": { "type": "string", "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "postponed", "skipped"] }, "position": { "type": "integer", "minimum": 0 }, "postponedUntil": { "type": ["string", "null"], "format": "date-time" }, "completedAt": { "type": ["string", "null"], "format": "date-time" } } },
+      "LeadProjection": { "type": "object", "additionalProperties": false, "required": ["name", "technologyStatus", "receptivity", "housingObservation", "notes", "nextAction"], "properties": { "name": { "type": "string", "maxLength": 200 }, "technologyStatus": { "$ref": "#/components/schemas/TechnologyStatus" }, "receptivity": { "$ref": "#/components/schemas/Receptivity" }, "housingObservation": { "oneOf": [{ "$ref": "#/components/schemas/HousingObservation" }, { "type": "null" }] }, "notes": { "type": ["string", "null"], "maxLength": 4000 }, "nextAction": { "oneOf": [{ "$ref": "#/components/schemas/NextAction" }, { "type": "null" }] }, "sourceSystem": { "type": ["string", "null"], "maxLength": 80 }, "sourceRef": { "type": ["string", "null"], "maxLength": 200 } } },
+      "ProvisionalDiscoveryProjection": { "type": "object", "additionalProperties": false, "required": ["observedName", "technologyStatus", "receptivity", "housingObservation", "notes", "nextAction", "promotedLeadId"], "properties": { "observedName": { "type": ["string", "null"], "maxLength": 200 }, "technologyStatus": { "$ref": "#/components/schemas/TechnologyStatus" }, "receptivity": { "$ref": "#/components/schemas/Receptivity" }, "housingObservation": { "oneOf": [{ "$ref": "#/components/schemas/HousingObservation" }, { "type": "null" }] }, "notes": { "type": ["string", "null"], "maxLength": 4000 }, "nextAction": { "oneOf": [{ "$ref": "#/components/schemas/NextAction" }, { "type": "null" }] }, "promotedLeadId": { "type": ["string", "null"], "format": "uuid" } } },
+      "VisitProjection": { "type": "object", "additionalProperties": false, "required": ["subjectRef", "missionId", "capturedAt", "technologyStatus", "receptivity", "housingObservation", "notes", "achievements", "nextAction", "locationCapture", "proposalEvidence", "completedTarget", "photoIds"], "properties": { "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "missionId": { "type": ["string", "null"], "format": "uuid" }, "capturedAt": { "type": "string", "format": "date-time" }, "technologyStatus": { "$ref": "#/components/schemas/TechnologyStatus" }, "receptivity": { "$ref": "#/components/schemas/Receptivity" }, "housingObservation": { "oneOf": [{ "$ref": "#/components/schemas/HousingObservation" }, { "type": "null" }] }, "notes": { "type": ["string", "null"], "maxLength": 4000 }, "achievements": { "type": "array", "uniqueItems": true, "maxItems": 4, "items": { "$ref": "#/components/schemas/VisitAchievement" } }, "nextAction": { "oneOf": [{ "$ref": "#/components/schemas/NextAction" }, { "type": "null" }] }, "locationCapture": { "$ref": "#/components/schemas/LocationCapture" }, "proposalEvidence": { "oneOf": [{ "$ref": "#/components/schemas/ProposalDeliveryEvidence" }, { "type": "null" }] }, "completedTarget": { "oneOf": [{ "type": "object", "additionalProperties": false, "required": ["missionId", "targetId"], "properties": { "missionId": { "type": "string", "format": "uuid" }, "targetId": { "type": "string", "format": "uuid" } } }, { "type": "null" }] }, "photoIds": { "type": "array", "uniqueItems": true, "items": { "type": "string", "format": "uuid" } } } },
+      "ProposalProjection": { "type": "object", "additionalProperties": false, "required": ["subjectRef", "status", "currency", "amountMinor", "deliveryEvidence"], "properties": { "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "status": { "type": "string", "enum": ["to_prepare", "in_preparation", "ready", "delivered"] }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }, "amountMinor": { "type": "integer", "minimum": 0 }, "deliveryEvidence": { "oneOf": [{ "$ref": "#/components/schemas/ProposalDeliveryEvidence" }, { "type": "null" }] } } },
+      "FollowupProjection": { "type": "object", "additionalProperties": false, "required": ["subjectRef", "dueAt", "notes", "status"], "properties": { "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "dueAt": { "type": "string", "format": "date-time" }, "notes": { "type": ["string", "null"], "maxLength": 2000 }, "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] } } },
+      "BriefVersionProjection": { "type": "object", "additionalProperties": false, "required": ["versionId", "versionNumber", "supersedesVersionId", "summary", "suggestedNextAction", "provenance", "createdAt", "createdBy"], "properties": { "versionId": { "type": "string", "format": "uuid" }, "versionNumber": { "type": "integer", "minimum": 1 }, "supersedesVersionId": { "type": ["string", "null"], "format": "uuid" }, "summary": { "type": "string", "minLength": 1, "maxLength": 280 }, "suggestedNextAction": { "oneOf": [{ "$ref": "#/components/schemas/NextAction" }, { "type": "null" }] }, "provenance": { "$ref": "#/components/schemas/BriefProvenance" }, "createdAt": { "type": "string", "format": "date-time" }, "createdBy": { "type": "string", "format": "uuid" } } },
+      "BriefApprovalProjection": { "type": "object", "additionalProperties": false, "required": ["versionId", "decision", "approvedNextAction", "approvedAt", "approvedBy"], "properties": { "versionId": { "type": "string", "format": "uuid" }, "decision": { "type": "string", "enum": ["accept_suggested", "replace", "no_action"] }, "approvedNextAction": { "oneOf": [{ "$ref": "#/components/schemas/NextAction" }, { "type": "null" }] }, "approvedAt": { "type": "string", "format": "date-time" }, "approvedBy": { "type": "string", "format": "uuid" } } },
+      "BriefProjection": { "type": "object", "additionalProperties": false, "required": ["subjectRef", "versions", "approval"], "properties": { "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "versions": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/BriefVersionProjection" } }, "approval": { "oneOf": [{ "$ref": "#/components/schemas/BriefApprovalProjection" }, { "type": "null" }] } } },
+      "PhotoProjection": { "type": "object", "additionalProperties": false, "required": ["subjectRef", "visitId", "mediaType", "byteLength", "sha256", "status"], "properties": { "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "visitId": { "type": ["string", "null"], "format": "uuid" }, "mediaType": { "type": "string", "enum": ["image/jpeg", "image/heic", "image/png"] }, "byteLength": { "type": "integer", "minimum": 1 }, "sha256": { "$ref": "#/components/schemas/Sha256" }, "status": { "type": "string", "enum": ["verified", "derived_exif_stripped"] } } },
+      "ActivityProjection": { "type": "object", "additionalProperties": false, "required": ["activityType", "subjectRef", "missionId", "targetId", "occurredAt", "summary"], "properties": { "activityType": { "type": "string", "enum": ["visit_recorded", "discovery_recorded", "target_completed", "brief_version_created", "brief_approved", "proposal_delivered"] }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "missionId": { "type": ["string", "null"], "format": "uuid" }, "targetId": { "type": ["string", "null"], "format": "uuid" }, "occurredAt": { "type": "string", "format": "date-time" }, "summary": { "type": "string", "maxLength": 500 } } },
+      "MissionSyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "mission" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/MissionProjection" } } },
+      "TargetSyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "target" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/TargetProjection" } } },
+      "LeadSyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "lead" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/LeadProjection" } } },
+      "ProvisionalDiscoverySyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "provisionalDiscovery" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/ProvisionalDiscoveryProjection" } } },
+      "VisitSyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "visit" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/VisitProjection" } } },
+      "ProposalSyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "proposal" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/ProposalProjection" } } },
+      "FollowupSyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "followup" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/FollowupProjection" } } },
+      "BriefSyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "brief" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/BriefProjection" } } },
+      "PhotoSyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "photo" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/PhotoProjection" } } },
+      "ActivitySyncItem": { "type": "object", "additionalProperties": false, "required": ["entityType", "entityId", "entityRevision", "data"], "properties": { "entityType": { "const": "activity" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "data": { "$ref": "#/components/schemas/ActivityProjection" } } },
+      "SyncItem": { "oneOf": [{ "$ref": "#/components/schemas/MissionSyncItem" }, { "$ref": "#/components/schemas/TargetSyncItem" }, { "$ref": "#/components/schemas/LeadSyncItem" }, { "$ref": "#/components/schemas/ProvisionalDiscoverySyncItem" }, { "$ref": "#/components/schemas/VisitSyncItem" }, { "$ref": "#/components/schemas/ProposalSyncItem" }, { "$ref": "#/components/schemas/FollowupSyncItem" }, { "$ref": "#/components/schemas/BriefSyncItem" }, { "$ref": "#/components/schemas/PhotoSyncItem" }, { "$ref": "#/components/schemas/ActivitySyncItem" }], "discriminator": { "propertyName": "entityType" } },
+      "SyncCheckpointToken": { "type": "string", "minLength": 32, "maxLength": 4096, "description": "Opaque authenticated checkpoint bound to environment, authority, actor, scope, DTO version and one fully applied revision." },
+      "SnapshotPage": { "type": "object", "additionalProperties": false, "required": ["snapshotId", "highWaterRevision", "scopeHash", "expiresAt", "items", "nextCursor", "checkpoint", "hasMore"], "properties": { "snapshotId": { "type": "string", "format": "uuid" }, "highWaterRevision": { "$ref": "#/components/schemas/Revision" }, "scopeHash": { "$ref": "#/components/schemas/Sha256" }, "expiresAt": { "type": "string", "format": "date-time" }, "items": { "type": "array", "items": { "$ref": "#/components/schemas/SyncItem" } }, "nextCursor": { "type": ["string", "null"] }, "checkpoint": { "oneOf": [{ "$ref": "#/components/schemas/SyncCheckpointToken" }, { "type": "null" }] }, "hasMore": { "type": "boolean" } }, "allOf": [{ "if": { "properties": { "hasMore": { "const": false } }, "required": ["hasMore"] }, "then": { "properties": { "checkpoint": { "$ref": "#/components/schemas/SyncCheckpointToken" }, "nextCursor": { "type": "null" } } } }, { "if": { "properties": { "hasMore": { "const": true } }, "required": ["hasMore"] }, "then": { "properties": { "checkpoint": { "type": "null" }, "nextCursor": { "type": "string" } } } }] },
+      "UpsertChange": { "type": "object", "additionalProperties": false, "required": ["revision", "ordinal", "changeType", "item", "operationId", "committedAt"], "properties": { "revision": { "$ref": "#/components/schemas/Revision" }, "ordinal": { "type": "integer", "minimum": 0, "maximum": 499 }, "changeType": { "const": "upsert" }, "item": { "$ref": "#/components/schemas/SyncItem" }, "operationId": { "type": "string", "format": "uuid" }, "committedAt": { "type": "string", "format": "date-time" } } },
+      "DeleteChange": { "type": "object", "additionalProperties": false, "required": ["revision", "ordinal", "changeType", "entityType", "entityId", "entityRevision", "operationId", "committedAt"], "properties": { "revision": { "$ref": "#/components/schemas/Revision" }, "ordinal": { "type": "integer", "minimum": 0, "maximum": 499 }, "changeType": { "const": "delete" }, "entityType": { "$ref": "#/components/schemas/EntityType" }, "entityId": { "type": "string", "format": "uuid" }, "entityRevision": { "$ref": "#/components/schemas/Revision" }, "operationId": { "type": "string", "format": "uuid" }, "committedAt": { "type": "string", "format": "date-time" } } },
+      "Change": { "oneOf": [{ "$ref": "#/components/schemas/UpsertChange" }, { "$ref": "#/components/schemas/DeleteChange" }], "discriminator": { "propertyName": "changeType" } },
+      "ChangePage": { "type": "object", "additionalProperties": false, "required": ["throughRevision", "pageEndRevision", "scopeHash", "changes", "checkpoint", "nextCursor", "hasMore"], "properties": { "throughRevision": { "$ref": "#/components/schemas/Revision" }, "pageEndRevision": { "$ref": "#/components/schemas/Revision" }, "scopeHash": { "$ref": "#/components/schemas/Sha256" }, "changes": { "type": "array", "items": { "$ref": "#/components/schemas/Change" } }, "checkpoint": { "$ref": "#/components/schemas/SyncCheckpointToken" }, "nextCursor": { "type": ["string", "null"] }, "hasMore": { "type": "boolean" } }, "description": "A page always ends after the last ordinal of pageEndRevision; a revision is never split. The authenticated checkpoint represents that fully applied revision." },
+      "PhotoIntentInput": { "type": "object", "additionalProperties": false, "required": ["operationId", "photoId", "subjectRef", "declaredMediaType", "byteLength", "sha256"], "properties": { "operationId": { "type": "string", "format": "uuid" }, "photoId": { "type": "string", "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "visitId": { "type": ["string", "null"], "format": "uuid" }, "declaredMediaType": { "type": "string", "enum": ["image/jpeg", "image/heic", "image/png"] }, "byteLength": { "type": "integer", "minimum": 1, "maximum": 12582912 }, "sha256": { "$ref": "#/components/schemas/Sha256" } } },
+      "PhotoIntentResult": { "type": "object", "additionalProperties": false, "required": ["photoIntentId", "method", "uploadUrl", "requiredHeaders", "expiresAt", "objectKey"], "properties": { "photoIntentId": { "type": "string", "format": "uuid" }, "method": { "type": "string", "const": "PUT" }, "uploadUrl": { "type": "string", "format": "uri" }, "requiredHeaders": { "type": "object", "additionalProperties": { "type": "string" } }, "expiresAt": { "type": "string", "format": "date-time" }, "objectKey": { "type": "string", "minLength": 16, "maxLength": 500 } } },
+      "PhotoFinalizeInput": { "type": "object", "additionalProperties": false, "required": ["operationId", "sha256", "byteLength"], "properties": { "operationId": { "type": "string", "format": "uuid" }, "sha256": { "$ref": "#/components/schemas/Sha256" }, "byteLength": { "type": "integer", "minimum": 1, "maximum": 12582912 } } },
+      "PhotoMetadata": { "type": "object", "additionalProperties": false, "required": ["photoId", "subjectRef", "mediaType", "byteLength", "sha256", "status", "revision"], "properties": { "photoId": { "type": "string", "format": "uuid" }, "subjectRef": { "$ref": "#/components/schemas/SubjectRef" }, "mediaType": { "type": "string", "enum": ["image/jpeg", "image/heic", "image/png"] }, "byteLength": { "type": "integer", "minimum": 1 }, "sha256": { "$ref": "#/components/schemas/Sha256" }, "status": { "type": "string", "enum": ["verified", "derived_exif_stripped"] }, "revision": { "$ref": "#/components/schemas/Revision" } } },
+      "PhotoAccess": { "type": "object", "additionalProperties": false, "required": ["url", "expiresAt"], "properties": { "url": { "type": "string", "format": "uri" }, "expiresAt": { "type": "string", "format": "date-time" } } },
+      "MissionPage": { "type": "object", "additionalProperties": false, "required": ["items", "page"], "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/MissionSyncItem" } }, "page": { "$ref": "#/components/schemas/PageMeta" } } },
+      "ProspectSyncItem": { "oneOf": [{ "$ref": "#/components/schemas/LeadSyncItem" }, { "$ref": "#/components/schemas/ProvisionalDiscoverySyncItem" }], "discriminator": { "propertyName": "entityType" } },
+      "ProspectPage": { "type": "object", "additionalProperties": false, "required": ["items", "page"], "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/ProspectSyncItem" } }, "page": { "$ref": "#/components/schemas/PageMeta" } } },
+      "ProposalPage": { "type": "object", "additionalProperties": false, "required": ["items", "page"], "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/ProposalSyncItem" } }, "page": { "$ref": "#/components/schemas/PageMeta" } } },
+      "FollowupPage": { "type": "object", "additionalProperties": false, "required": ["items", "page"], "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/FollowupSyncItem" } }, "page": { "$ref": "#/components/schemas/PageMeta" } } },
+      "VisitPage": { "type": "object", "additionalProperties": false, "required": ["items", "page"], "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/VisitSyncItem" } }, "page": { "$ref": "#/components/schemas/PageMeta" } } },
+      "BriefPage": { "type": "object", "additionalProperties": false, "required": ["items", "page"], "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/BriefSyncItem" } }, "page": { "$ref": "#/components/schemas/PageMeta" } } },
+      "Health": { "type": "object", "additionalProperties": false, "required": ["status", "checkedAt", "dependencies"], "properties": { "status": { "type": "string", "enum": ["healthy", "degraded", "unknown"] }, "checkedAt": { "type": "string", "format": "date-time" }, "dependencies": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "status"], "properties": { "name": { "type": "string", "enum": ["authorization", "entry", "commercial", "object_storage"] }, "status": { "type": "string", "enum": ["healthy", "degraded", "unknown"] } } } } } }
+    }
+  }
+}

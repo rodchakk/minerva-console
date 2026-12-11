@@ -1,0 +1,56 @@
+{
+  "throughRevision": "42",
+  "pageEndRevision": "42",
+  "scopeHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "changes": [
+    {
+      "revision": "41",
+      "ordinal": 0,
+      "changeType": "upsert",
+      "item": {
+        "entityType": "visit",
+        "entityId": "30000000-0000-4000-8000-000000000001",
+        "entityRevision": "1",
+        "data": {
+          "subjectRef": {
+            "kind": "provisionalDiscovery",
+            "provisionalDiscoveryId": "20000000-0000-4000-8000-000000000001"
+          },
+          "missionId": null,
+          "capturedAt": "2026-12-10T15:00:00Z",
+          "technologyStatus": "unknown",
+          "receptivity": "unknown",
+          "housingObservation": null,
+          "notes": "Blue gate; no reliable identity was available.",
+          "achievements": [],
+          "nextAction": {
+            "kind": "identify_contact",
+            "note": null
+          },
+          "locationCapture": {
+            "status": "denied",
+            "reason": "Operator denied location permission."
+          },
+          "proposalEvidence": null,
+          "completedTarget": null,
+          "photoIds": []
+        }
+      },
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "committedAt": "2026-12-10T15:00:01Z"
+    },
+    {
+      "revision": "42",
+      "ordinal": 0,
+      "changeType": "delete",
+      "entityType": "target",
+      "entityId": "90000000-0000-4000-8000-000000000001",
+      "entityRevision": "8",
+      "operationId": "10000000-0000-4000-8000-000000000005",
+      "committedAt": "2026-12-10T15:03:00Z"
+    }
+  ],
+  "checkpoint": "eyJ2IjoxLCJhY3RvciI6IjgwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsInJldiI6IjQyIn0.signature",
+  "nextCursor": null,
+  "hasMore": false
+}

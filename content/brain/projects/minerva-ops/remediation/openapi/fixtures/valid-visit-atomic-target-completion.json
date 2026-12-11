@@ -1,0 +1,42 @@
+{
+  "operationId": "10000000-0000-4000-8000-000000000021",
+  "issuedAt": "2026-12-10T18:15:00Z",
+  "command": {
+    "type": "record_visit",
+    "visitId": "30000000-0000-4000-8000-000000000021",
+    "missionId": "40000000-0000-4000-8000-000000000021",
+    "subjectRef": {
+      "kind": "lead",
+      "leadId": "50000000-0000-4000-8000-000000000021"
+    },
+    "capturedAt": "2026-12-10T18:14:00Z",
+    "technologyStatus": "no_system",
+    "receptivity": "good",
+    "housingObservation": {
+      "count": 100,
+      "provenance": "third_party_report",
+      "sourceNote": "Count reported by the guard."
+    },
+    "notes": "Contact was receptive.",
+    "achievements": [
+      "contact_obtained",
+      "business_card_delivered"
+    ],
+    "nextAction": {
+      "kind": "prepare_proposal",
+      "note": "Use the confirmed contact."
+    },
+    "locationCapture": {
+      "status": "not_requested",
+      "reason": null
+    },
+    "targetCompletion": {
+      "completeTarget": true,
+      "missionId": "40000000-0000-4000-8000-000000000021",
+      "targetId": "90000000-0000-4000-8000-000000000021",
+      "missionExpectedRevision": "7",
+      "targetExpectedRevision": "3"
+    },
+    "subjectExpectedRevision": "11"
+  }
+}
