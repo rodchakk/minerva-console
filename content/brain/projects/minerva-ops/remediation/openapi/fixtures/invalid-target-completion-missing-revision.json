@@ -1,0 +1,24 @@
+{
+  "operationId": "10000000-0000-4000-8000-000000000022",
+  "issuedAt": "2026-12-10T18:20:00Z",
+  "command": {
+    "type": "record_discovery_visit",
+    "provisionalDiscoveryId": "20000000-0000-4000-8000-000000000022",
+    "visitId": "30000000-0000-4000-8000-000000000022",
+    "missionId": "40000000-0000-4000-8000-000000000022",
+    "capturedAt": "2026-12-10T18:19:00Z",
+    "observedName": null,
+    "technologyStatus": "unknown",
+    "receptivity": "neutral",
+    "locationCapture": {
+      "status": "unavailable",
+      "reason": "No device fix."
+    },
+    "targetCompletion": {
+      "completeTarget": true,
+      "missionId": "40000000-0000-4000-8000-000000000022",
+      "targetId": "90000000-0000-4000-8000-000000000022",
+      "missionExpectedRevision": "2"
+    }
+  }
+}

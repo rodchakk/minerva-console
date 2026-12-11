@@ -1,0 +1,82 @@
+{
+  "create": {
+    "operationId": "10000000-0000-4000-8000-000000000023",
+    "issuedAt": "2026-12-10T19:00:00Z",
+    "command": {
+      "type": "create_brief_version",
+      "briefId": "a0000000-0000-4000-8000-000000000023",
+      "versionId": "a1000000-0000-4000-8000-000000000023",
+      "subjectRef": {
+        "kind": "lead",
+        "leadId": "50000000-0000-4000-8000-000000000023"
+      },
+      "summary": "Receptive guard; previous interest in a digital access system.",
+      "suggestedNextAction": {
+        "kind": "identify_contact",
+        "note": "Identify the patronato contact."
+      },
+      "provenance": {
+        "sourceKind": "post_mission_conversation",
+        "sourceCapturedAt": "2026-12-10T18:55:00Z",
+        "sourceRef": "mission:40000000-0000-4000-8000-000000000023",
+        "sourceNote": "Approved post-mission conversation."
+      },
+      "supersedesVersionId": null,
+      "briefExpectedRevision": null
+    }
+  },
+  "approve": {
+    "operationId": "10000000-0000-4000-8000-000000000024",
+    "issuedAt": "2026-12-10T19:05:00Z",
+    "command": {
+      "type": "approve_brief",
+      "briefId": "a0000000-0000-4000-8000-000000000023",
+      "versionId": "a1000000-0000-4000-8000-000000000023",
+      "briefExpectedRevision": "1",
+      "actionDecision": {
+        "kind": "accept_suggested"
+      }
+    }
+  },
+  "projection": {
+    "entityType": "brief",
+    "entityId": "a0000000-0000-4000-8000-000000000023",
+    "entityRevision": "2",
+    "data": {
+      "subjectRef": {
+        "kind": "lead",
+        "leadId": "50000000-0000-4000-8000-000000000023"
+      },
+      "versions": [
+        {
+          "versionId": "a1000000-0000-4000-8000-000000000023",
+          "versionNumber": 1,
+          "supersedesVersionId": null,
+          "summary": "Receptive guard; previous interest in a digital access system.",
+          "suggestedNextAction": {
+            "kind": "identify_contact",
+            "note": "Identify the patronato contact."
+          },
+          "provenance": {
+            "sourceKind": "post_mission_conversation",
+            "sourceCapturedAt": "2026-12-10T18:55:00Z",
+            "sourceRef": "mission:40000000-0000-4000-8000-000000000023",
+            "sourceNote": "Approved post-mission conversation."
+          },
+          "createdAt": "2026-12-10T19:00:01Z",
+          "createdBy": "80000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "approval": {
+        "versionId": "a1000000-0000-4000-8000-000000000023",
+        "decision": "accept_suggested",
+        "approvedNextAction": {
+          "kind": "identify_contact",
+          "note": "Identify the patronato contact."
+        },
+        "approvedAt": "2026-12-10T19:05:01Z",
+        "approvedBy": "80000000-0000-4000-8000-000000000001"
+      }
+    }
+  }
+}

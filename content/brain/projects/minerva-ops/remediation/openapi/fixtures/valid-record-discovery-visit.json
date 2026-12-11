@@ -8,14 +8,23 @@
     "missionId": null,
     "capturedAt": "2026-12-10T14:58:13Z",
     "observedName": null,
+    "technologyStatus": "unknown",
+    "receptivity": "unknown",
     "notes": "Blue gate; no reliable identity was available.",
-    "outcome": "followup_required",
-    "location": {
-      "latitude": 14.634915,
-      "longitude": -90.506882,
-      "accuracyMeters": 8.4,
-      "source": "device_gps",
-      "capturedAt": "2026-12-10T14:58:10Z"
+    "achievements": [],
+    "nextAction": {
+      "kind": "identify_contact",
+      "note": "Return after confirming the patronato contact."
+    },
+    "locationCapture": {
+      "status": "captured",
+      "sample": {
+        "latitude": 14.634915,
+        "longitude": -90.506882,
+        "accuracyMeters": 8.4,
+        "source": "device_gps",
+        "capturedAt": "2026-12-10T14:58:10Z"
+      }
     }
   }
 }

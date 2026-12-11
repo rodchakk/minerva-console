@@ -1,0 +1,14 @@
+{
+  "request": {
+    "path": "/sync/changes",
+    "query": {
+      "sinceRevision": "41",
+      "sinceOrdinal": 0
+    }
+  },
+  "expected": {
+    "status": 410,
+    "code": "RESNAPSHOT_REQUIRED",
+    "reason": "No authenticated scope-bound checkpoint was supplied."
+  }
+}

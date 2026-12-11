@@ -52,7 +52,14 @@ Sensitive command values are redacted from stored response/audit data.
 - command operation ID and committed time
 
 All changes produced by one command share its authority revision. `ordinal` starts
-at zero and is stable.
+at zero and is stable. A command may emit at most 500 changes in V1, so a page can
+include one complete revision without an unbounded response.
+
+PostgreSQL revisions are `bigint`, but every HTTP/JSON revision is transported as
+an unsigned decimal string (`"0"` through `"9223372036854775807"`). JSON numbers
+are rejected. This avoids JavaScript safe-integer loss and applies to expected,
+receipt, aggregate, snapshot, page and checkpoint revisions. Ordinals are bounded
+integers from 0 through 499.
 
 ### `sync_snapshots` and `sync_snapshot_items`
 
@@ -73,19 +80,20 @@ The server validates JSON before hashing:
 The transaction protocol is:
 
 ```text
+verify bearer identity, current operation eligibility and request envelope
 BEGIN
-  verify current actor, permission, object scope and expected revisions
-  SELECT * FROM operation_receipts
-    WHERE actor_id = :actor AND operation_id = :operation FOR UPDATE
-  if receipt exists:
-    same request_hash -> return stored response after ROLLBACK/read-only exit
-    different hash    -> 409 IDEMPOTENCY_CONFLICT
-
   SELECT current_revision FROM sync_authority_state
     WHERE authority_id = :authority FOR UPDATE
   -- the exclusive authority lock is held until COMMIT/ROLLBACK
 
-  recheck authorization-sensitive and aggregate preconditions
+  -- mandatory re-read under the authority lock; no mutable precondition ran yet
+  SELECT * FROM operation_receipts
+    WHERE actor_id = :actor AND operation_id = :operation
+  if receipt exists:
+    same request_hash -> return stored response after ROLLBACK/read-only exit
+    different hash    -> 409 IDEMPOTENCY_CONFLICT
+
+  verify current object scope and all mutable aggregate preconditions
   next_revision = current_revision + 1
   perform all domain writes
   append ordered sync_changes at next_revision
@@ -95,9 +103,14 @@ COMMIT
 return the stored receipt
 ```
 
-The receipt lookup is protected by its unique key. Concurrent first submissions
-of the same operation cannot both commit; after the loser observes the winner, it
-applies the same-hash/different-hash rule.
+An optional receipt lookup before `BEGIN` may be used only as a cache hint and is
+never authoritative: a nonexistent row cannot be locked. The mandatory lookup is
+after acquiring the authority lock and before mutable aggregate preconditions. Two
+concurrent first submissions therefore serialize: the winner commits its permanent
+receipt; the waiter then sees that receipt and either replays it for the same hash
+or returns `409` for a changed payload. A successful retry does not fail because a
+target/mission revision advanced as part of its own already-committed operation.
+The receipt unique key remains defense in depth.
 
 The authority lock is deliberately coarse for V1. Transaction B cannot allocate
 while A holds the lock. If A commits, its revision precedes B. If A rolls back, its
@@ -117,6 +130,13 @@ server compares it after acquiring the authority lock and returns
 - A target reorder supplies the mission expected revision plus the complete ordered
   list; the mission is the aggregate owner of ordering.
 - A visit that changes a subject also supplies the subject expected revision.
+- `complete_target` supplies mission and target expected revisions and verifies the
+  target belongs to that mission and references the same `subjectRef`.
+- A visit's optional `targetCompletion` does the same explicitly. When selected,
+  discovery/subject, visit, target, mission route state, activity, typed changes and
+  receipt commit in one authority transaction. Any failure rolls all of them back.
+  Completing a target never closes, promotes or changes the commercial stage of its
+  lead/provisional subject.
 - Automatic last-write-wins is forbidden for factual, proposal, target-order and
   identity mutations.
 
@@ -138,23 +158,34 @@ read immutable materialized rows. V1 does not export a PostgreSQL MVCC snapshot
 across requests.
 
 Snapshot pages use a server-authenticated opaque cursor and stable item ordering.
-When the final page is applied, the client records `(H, maxOrdinal)` as its sync
-watermark. Snapshot TTL is 24 hours; clients may create a new snapshot after expiry.
+Intermediate pages return no checkpoint. The final page returns an authenticated,
+scope-bound checkpoint for the fully applied revision `H`; there is no ordinal in
+the durable checkpoint. Snapshot TTL is 24 hours; clients may create a new snapshot
+after expiry.
 
 ## 6. Incremental changes protocol
 
-On the first `GET /changes?sinceRevision=R&sinceOrdinal=O`, the server verifies
-retention/scope and reads current revision as fixed `throughRevision=H`. Every page
-in that cycle selects:
+Every `GET /changes` requires the last HMAC-authenticated `checkpoint`. The server
+does not accept raw `sinceRevision`/`sinceOrdinal`, including on the first request.
+The checkpoint is bound to environment, authority, actor, authorization scope and
+DTO version, and carries the last **fully applied revision** `R`. A missing,
+tampered, mismatched or expired checkpoint returns `410 RESNAPSHOT_REQUIRED`.
+
+The first request verifies the checkpoint and reads the current revision as fixed
+`throughRevision=H`. Every page in that cycle selects:
 
 ```text
-(revision, ordinal) > (R, O) AND revision <= H
+revision > R AND revision <= H
 ```
 
-in ascending order. The next cursor retains the same `H`. Commits above `H` wait
-for the next cycle. On the last page, the client advances to `H` even if authorization
-filtering yielded no visible rows, preventing repeated scanning without skipping
-future changes.
+in `(revision, ordinal)` order. A page never splits a revision: `limit` is a target
+size, and the server includes every ordinal of its final revision (bounded to 500
+changes per command). Each successfully applied page returns a new authenticated
+checkpoint for `pageEndRevision`; if the client crashes mid-page it retains the
+prior checkpoint and safely reapplies the whole revision. The continuation cursor
+retains fixed `H` and the page position. Commits above `H` wait for the next cycle.
+After the final page, the checkpoint advances to `H` even if scope filtering yielded
+no visible changes. This is the only unambiguous end-of-revision watermark.
 
 Every response re-resolves current authorization and recomputes the scope hash.
 Mismatch, invalid cursor authentication, DTO contract incompatibility or a starting
@@ -181,19 +212,24 @@ never silently drops an operation.
 ## 7. Cursor envelope
 
 The client sees an opaque base64url value authenticated by a server-only HMAC key.
-Decoded fields are:
+Snapshot/change cursors and durable checkpoints are distinct opaque HMAC envelopes.
+Decoded, server-only fields include:
 
 - cursor and DTO contract versions;
 - environment and authority identifiers;
 - actor identifier and authorization scope hash;
 - snapshot identifier, when paging a snapshot;
-- last `(revision, ordinal)` and fixed `throughRevision` for change paging;
+- start-after full revision, page-end full revision and fixed `throughRevision` for
+  change paging; cursors may additionally carry an internal ordinal position, but
+  that position is never a durable client checkpoint;
 - page ordering key for snapshot paging;
 - issued/expiry timestamps and key ID.
 
 The server validates all fields against the authenticated actor and deployment.
-Cursor contents are not authorization evidence. HMAC keys rotate with an overlap
-window no shorter than snapshot TTL; expired-key cursors resnapshot.
+Cursor/checkpoint contents are not authorization evidence; current access is
+re-resolved for every page. HMAC keys rotate with an overlap window no shorter than
+the supported offline duration for checkpoints and snapshot TTL for cursors. An
+unverifiable checkpoint/cursor requires resnapshot with the outbox preserved.
 
 ## 8. Offline and retention policy
 
@@ -219,10 +255,16 @@ a client compatibility and release review.
 | New commits during multi-page changes | All are > fixed H and appear only next cycle |
 | Same operation/hash concurrently | One write; both responses have identical durable receipt |
 | Same operation/different hash | Winner persists; loser receives 409; no second write |
+| Duplicate waits while winner advances target/mission | Waiter reads receipt under authority lock before mutable preconditions and replays it |
+| Visit requests explicit target completion | Subject/discovery, visit, target, mission route state, activity, changes and receipt share one revision or all roll back; lead stays open |
+| Page size lands inside a multi-change revision | Page expands through its last ordinal; checkpoint advances only to the complete revision |
+| Raw `sinceRevision`/`sinceOrdinal` without checkpoint | 410 resnapshot; server never trusts the raw watermark |
+| Revision exceeds JavaScript safe integer | Decimal string round-trips exactly; JSON numeric form is rejected |
 | Permission removed between pages | Next page is 410; unauthorized read model is purged; outbox retained |
 | Tombstone after 30 offline days | Deletion is applied before 45-day retention expires |
 | Timeout after commit | Retry returns stored receipt; no duplicate domain effect |
 
-The hermetic validator exercises a deterministic model of late commit, rollback,
-fixed-page high-water marks and canonical-hash replay. It is not a substitute for
-PostgreSQL integration tests.
+The hermetic validator exercises late commit, rollback, fixed high-water marks,
+revision-boundary pages, scope-bound checkpoint authentication, concurrent
+same/different-hash duplicates, atomic multi-entity target completion and canonical
+hash replay. It is not a substitute for PostgreSQL integration tests.

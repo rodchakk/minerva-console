@@ -103,11 +103,28 @@ or lead. `promote_discovery_to_lead` is explicit, requires real identity selecte
 or entered by an authorized user, preserves immutable aliases/history, and never
 auto-merges.
 
-`record_visit` captures facts. Purpose is derived from `capturedAt` and `visitId`,
-not by changing the factual record. Proposal delivery requires a proposal reference
-and evidence; location captures its source and optional accuracy. Corrections append
-history and do not rewrite the original sample. Every mutation supplies the expected
-revision for every existing aggregate it changes.
+`record_visit` and `record_discovery_visit` preserve the approved V03 capture
+semantics: one canonical technology status (`no_system`, `existing_system`, or
+`unknown`), receptivity including `unknown`, optional housing count with provenance,
+notes, zero-to-many typed achievements, an optional typed next action, and explicit
+location status. There is no mandatory generic `outcome` and no duplicate system
+question. Location may be captured with source/accuracy, denied, unavailable, or
+not requested. Proposal-delivered achievement conditionally requires proposal
+reference/delivery evidence. Corrections append history and do not rewrite the
+original location sample.
+
+Target completion is explicit. A visit may carry optional `targetCompletion` with
+linked mission/target IDs and both expected revisions, or the client may use
+`complete_target`. When requested, subject/discovery, visit, target, mission route
+state, activity, changes and receipt commit atomically in OPS. Completing a route
+target never implicitly closes, promotes, merges or changes the commercial stage of
+the subject. Every existing aggregate changed supplies its expected revision.
+
+Intelligence briefs are immutable versions with source provenance and a suggested
+next action. Approval selects an exact version and explicitly accepts, replaces or
+clears the suggestion. Typed read projections round-trip the captured V03 facts,
+brief versions, provenance and approved action; sync never exposes an unrestricted
+internal row object.
 
 **Verified.** The old draft contract requires a lead-oriented model that cannot
 represent unnamed/no-mission discoveries without fabricating identity. The new
@@ -138,6 +155,13 @@ without deleting the local outbox.
 Operation identity is permanent for V1 on `(actorId, operationId)`. The hash is
 SHA-256 over the validated RFC 8785/JCS command envelope. Same key and hash returns
 the stored receipt; the same key with a different hash returns `409`.
+
+The receipt is re-read only after acquiring the authority lock and before mutable
+aggregate preconditions. A missing row observed before the lock is not treated as
+locked evidence. Initial incremental sync requires a scope-bound HMAC checkpoint;
+raw revision/ordinal watermarks are rejected. Pages never split a revision and
+checkpoints advance only after its final ordinal. All `bigint` revisions cross JSON
+as decimal strings, never numbers.
 
 **Evidence level.** The concurrency model is locally simulated by
 `tests/validate-contracts.mjs`. The database implementation and real concurrent

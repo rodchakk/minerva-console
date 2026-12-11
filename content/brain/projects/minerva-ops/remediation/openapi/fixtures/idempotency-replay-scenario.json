@@ -6,12 +6,12 @@
     "command": {
       "type": "start_mission",
       "missionId": "40000000-0000-4000-8000-000000000002",
-      "expectedRevision": 4
+      "expectedRevision": "4"
     }
   },
   "sameSemanticDifferentKeyOrder": {
     "command": {
-      "expectedRevision": 4,
+      "expectedRevision": "4",
       "missionId": "40000000-0000-4000-8000-000000000002",
       "type": "start_mission"
     },
@@ -24,7 +24,7 @@
     "command": {
       "type": "start_mission",
       "missionId": "40000000-0000-4000-8000-000000000002",
-      "expectedRevision": 5
+      "expectedRevision": "5"
     }
   },
   "expected": {

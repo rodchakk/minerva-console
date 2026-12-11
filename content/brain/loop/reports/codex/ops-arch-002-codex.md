@@ -14,9 +14,9 @@
 
 **Evidence PR:** `#354` — <https://github.com/rodchakk/minerva-console/pull/354>
 
-**Corrective contract commit:** `07c3ae1095414f6307035d721985b0b052f3e976`
+**Initial corrective contract commit:** `07c3ae1095414f6307035d721985b0b052f3e976`
 
-**Evidence cut-off:** 2026-12-10 (America/Guatemala)
+**Evidence cut-off:** 2026-12-11 (America/Guatemala)
 
 ## Summary and verdict
 
@@ -36,6 +36,30 @@ No runtime/prototype/existing contract was modified. No provider resource was
 provisioned, no hosted write or migration ran, no plan was purchased, and no branch
 was merged.
 
+## Targeted orchestrator correction
+
+The follow-up review at
+<https://github.com/rodchakk/minerva-console/pull/354#issuecomment-7609524062>
+was resolved without reopening the full audit or migration-history search:
+
+1. Restored approved V03 capture facts: canonical technology status, receptivity,
+   housing provenance, optional multi-achievements/next action, no mandatory generic
+   outcome, and captured/denied/unavailable/not-requested location states.
+2. Added explicit `complete_target` and optional atomic visit target completion with
+   subject/mission linkage and target/mission expected revisions; target completion
+   never implicitly closes the lead.
+3. Replaced unrestricted sync data with ten closed read projections and added a
+   versioned/provenanced brief creation, suggested-action and approval workflow;
+   each direct commercial list now returns only its entity-specific closed page.
+4. Moved the mandatory receipt read under the authority lock before mutable
+   preconditions; required HMAC scope checkpoints, decimal-string bigint revisions
+   and full-revision page boundaries.
+
+The resolution and fixture/test mapping is in
+`content/brain/projects/minerva-ops/remediation/targeted-corrections.md`.
+The approved Prototype V03 remained byte-for-byte outside the diff; its SHA-256 is
+`4350159f96a2d8fce8bbd1261c6351b5fe5944336f974c69224dfe07275fac82`.
+
 ## Changed files
 
 - created: `content/brain/projects/minerva-ops/remediation/README.md`
@@ -46,9 +70,10 @@ was merged.
 - created: `content/brain/projects/minerva-ops/remediation/sync-protocol.md`
 - created: `content/brain/projects/minerva-ops/remediation/storage-offline-infrastructure.md`
 - created: `content/brain/projects/minerva-ops/remediation/resolution-matrix.md`
+- created: `content/brain/projects/minerva-ops/remediation/targeted-corrections.md`
 - created: `content/brain/projects/minerva-ops/remediation/openapi/ops-v1.openapi.json`
 - created: `content/brain/projects/minerva-ops/remediation/openapi/redocly.yaml`
-- created: six synthetic JSON fixtures under `remediation/openapi/fixtures/`
+- created: eleven synthetic JSON fixtures under `remediation/openapi/fixtures/`
 - created: `content/brain/projects/minerva-ops/remediation/tests/validate-contracts.mjs`
 - created: this report
 - modified: none outside the authorized new package/report
@@ -94,7 +119,7 @@ was merged.
 
 ### Contract evidence
 
-- OpenAPI document: 3.1.0, 53 paths, 55 operations, 92 component schemas and 25
+- OpenAPI document: 3.1.0, 55 paths, 57 operations, 137 component schemas and 27
   explicit discriminated commercial command types.
 - All API responses are modeled `no-store`; the only server prefix is
   `/api/ops/v1`; security is bearer-only.
@@ -148,9 +173,12 @@ was merged.
   Node `24.16.0` is below repository engine `>=24.22.1 <25`; npm audit reported two
   high and one critical dependency advisory. No automated dependency mutation ran.
 - `node content/brain/projects/minerva-ops/remediation/tests/validate-contracts.mjs`
-  → **pass, 13/13**.
-- `npx --yes @redocly/cli@2.15.1 lint ... --config .../redocly.yaml`
+  → **pass, 26/26** after targeted correction.
+- `npx --yes @redocly/cli@2.12.3 lint ... --config .../redocly.yaml`
   → **pass, valid OpenAPI, zero warnings/errors**.
+- `git diff --exit-code -- .../prototypes/prototype-03-approved.html` → **pass**;
+  SHA-256 remained
+  `4350159f96a2d8fce8bbd1261c6351b5fe5944336f974c69224dfe07275fac82`.
 - `node --test tests/*field*.test.mjs tests/*push*.test.mjs` after local install →
   **150 pass / 23 fail / 173 total**. The failures are present in the pinned runtime
   tree (invitation, People, registration and UI-copy assertions); this docs-only

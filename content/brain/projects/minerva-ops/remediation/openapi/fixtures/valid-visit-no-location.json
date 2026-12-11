@@ -1,0 +1,23 @@
+{
+  "operationId": "10000000-0000-4000-8000-000000000020",
+  "issuedAt": "2026-12-10T18:00:00Z",
+  "command": {
+    "type": "record_visit",
+    "visitId": "30000000-0000-4000-8000-000000000020",
+    "missionId": null,
+    "subjectRef": {
+      "kind": "lead",
+      "leadId": "50000000-0000-4000-8000-000000000020"
+    },
+    "capturedAt": "2026-12-10T17:59:00Z",
+    "technologyStatus": "unknown",
+    "receptivity": "unknown",
+    "notes": null,
+    "achievements": [],
+    "locationCapture": {
+      "status": "denied",
+      "reason": "Location permission was denied."
+    },
+    "subjectExpectedRevision": "9"
+  }
+}

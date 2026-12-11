@@ -10,14 +10,31 @@
       "leadId": "50000000-0000-4000-8000-000000000001"
     },
     "capturedAt": "2026-12-10T15:54:00Z",
-    "outcome": "proposal_delivered",
+    "technologyStatus": "no_system",
+    "receptivity": "good",
+    "housingObservation": {
+      "count": 200,
+      "provenance": "operator_estimate",
+      "sourceNote": "Approximate homes stated during the visit."
+    },
     "notes": "Delivered to the verified contact in person.",
-    "location": {
-      "latitude": 14.6211,
-      "longitude": -90.5269,
-      "accuracyMeters": 5.2,
-      "source": "device_gps",
-      "capturedAt": "2026-12-10T15:53:58Z"
+    "achievements": [
+      "proposal_delivered",
+      "contact_obtained"
+    ],
+    "nextAction": {
+      "kind": "follow_up",
+      "note": "Confirm receipt next week."
+    },
+    "locationCapture": {
+      "status": "captured",
+      "sample": {
+        "latitude": 14.6211,
+        "longitude": -90.5269,
+        "accuracyMeters": 5.2,
+        "source": "device_gps",
+        "capturedAt": "2026-12-10T15:53:58Z"
+      }
     },
     "proposalEvidence": {
       "proposalId": "60000000-0000-4000-8000-000000000001",
@@ -25,6 +42,6 @@
       "method": "in_person",
       "evidencePhotoId": "70000000-0000-4000-8000-000000000001"
     },
-    "subjectExpectedRevision": 12
+    "subjectExpectedRevision": "12"
   }
 }

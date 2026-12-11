@@ -34,6 +34,7 @@ No inference in this package is presented as deployed behavior.
 | `action-parity-matrix.md` | L01–L17 action-level Field parity and extraction requirements |
 | `sync-protocol.md` | Commit ordering, snapshots, cursors, concurrency, idempotency |
 | `storage-offline-infrastructure.md` | Private photo saga, SQLCipher boundaries, maps, SLOs and costs |
+| `targeted-corrections.md` | Point-by-point resolution of the orchestrator review on PR #354 |
 | `openapi/ops-v1.openapi.json` | Proposed OpenAPI 3.1 HTTP and command contract |
 | `openapi/fixtures/` | Synthetic positive, replay and rejection fixtures |
 | `tests/validate-contracts.mjs` | Hermetic document/contract and concurrency-model checks |
