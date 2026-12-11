@@ -12,6 +12,8 @@
 
 **Base PR / commit:** `#353` / `54f2598bf99e864d25359085cb6671a85753c221`
 
+**Evidence PR:** `#354` — <https://github.com/rodchakk/minerva-console/pull/354>
+
 **Corrective contract commit:** `07c3ae1095414f6307035d721985b0b052f3e976`
 
 **Evidence cut-off:** 2026-12-10 (America/Guatemala)
