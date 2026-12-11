@@ -1,0 +1,32 @@
+{
+  "throughRevision": 42,
+  "scopeHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "changes": [
+    {
+      "revision": 41,
+      "ordinal": 0,
+      "changeType": "upsert",
+      "entityType": "visit",
+      "entityId": "30000000-0000-4000-8000-000000000001",
+      "entityRevision": 1,
+      "data": {
+        "outcome": "followup_required"
+      },
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "committedAt": "2026-12-10T15:00:01Z"
+    },
+    {
+      "revision": 42,
+      "ordinal": 0,
+      "changeType": "delete",
+      "entityType": "target",
+      "entityId": "90000000-0000-4000-8000-000000000001",
+      "entityRevision": 8,
+      "data": null,
+      "operationId": "10000000-0000-4000-8000-000000000005",
+      "committedAt": "2026-12-10T15:03:00Z"
+    }
+  ],
+  "nextCursor": null,
+  "hasMore": false
+}

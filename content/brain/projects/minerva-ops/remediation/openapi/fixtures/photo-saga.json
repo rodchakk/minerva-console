@@ -1,0 +1,27 @@
+{
+  "intent": {
+    "operationId": "10000000-0000-4000-8000-000000000006",
+    "photoId": "70000000-0000-4000-8000-000000000002",
+    "subjectRef": {
+      "kind": "provisionalDiscovery",
+      "provisionalDiscoveryId": "20000000-0000-4000-8000-000000000001"
+    },
+    "visitId": "30000000-0000-4000-8000-000000000001",
+    "declaredMediaType": "image/jpeg",
+    "byteLength": 245760,
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "finalize": {
+    "operationId": "10000000-0000-4000-8000-000000000007",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "byteLength": 245760
+  },
+  "expectedChecks": [
+    "private_object_key",
+    "byte_length",
+    "sha256",
+    "declared_and_detected_media_type",
+    "current_subject_scope",
+    "exif_policy"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "operationId": "10000000-0000-4000-8000-000000000001",
+  "issuedAt": "2026-12-10T15:00:00Z",
+  "command": {
+    "type": "record_discovery_visit",
+    "provisionalDiscoveryId": "20000000-0000-4000-8000-000000000001",
+    "visitId": "30000000-0000-4000-8000-000000000001",
+    "missionId": null,
+    "capturedAt": "2026-12-10T14:58:13Z",
+    "observedName": null,
+    "notes": "Blue gate; no reliable identity was available.",
+    "outcome": "followup_required",
+    "location": {
+      "latitude": 14.634915,
+      "longitude": -90.506882,
+      "accuracyMeters": 8.4,
+      "source": "device_gps",
+      "capturedAt": "2026-12-10T14:58:10Z"
+    }
+  }
+}

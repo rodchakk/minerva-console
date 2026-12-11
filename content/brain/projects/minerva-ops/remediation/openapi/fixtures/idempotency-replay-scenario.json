@@ -1,0 +1,34 @@
+{
+  "actorId": "80000000-0000-4000-8000-000000000001",
+  "original": {
+    "operationId": "10000000-0000-4000-8000-000000000004",
+    "issuedAt": "2026-12-10T17:00:00Z",
+    "command": {
+      "type": "start_mission",
+      "missionId": "40000000-0000-4000-8000-000000000002",
+      "expectedRevision": 4
+    }
+  },
+  "sameSemanticDifferentKeyOrder": {
+    "command": {
+      "expectedRevision": 4,
+      "missionId": "40000000-0000-4000-8000-000000000002",
+      "type": "start_mission"
+    },
+    "issuedAt": "2026-12-10T17:00:00Z",
+    "operationId": "10000000-0000-4000-8000-000000000004"
+  },
+  "conflictingPayload": {
+    "operationId": "10000000-0000-4000-8000-000000000004",
+    "issuedAt": "2026-12-10T17:00:00Z",
+    "command": {
+      "type": "start_mission",
+      "missionId": "40000000-0000-4000-8000-000000000002",
+      "expectedRevision": 5
+    }
+  },
+  "expected": {
+    "sameSemantic": "same_receipt",
+    "conflictingPayload": "IDEMPOTENCY_CONFLICT"
+  }
+}

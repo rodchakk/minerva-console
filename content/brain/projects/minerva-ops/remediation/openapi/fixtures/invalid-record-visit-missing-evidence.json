@@ -1,0 +1,22 @@
+{
+  "operationId": "10000000-0000-4000-8000-000000000003",
+  "issuedAt": "2026-12-10T16:05:00Z",
+  "command": {
+    "type": "record_visit",
+    "visitId": "30000000-0000-4000-8000-000000000003",
+    "subjectRef": {
+      "kind": "provisionalDiscovery",
+      "provisionalDiscoveryId": "20000000-0000-4000-8000-000000000001"
+    },
+    "capturedAt": "2026-12-10T16:02:00Z",
+    "outcome": "proposal_delivered",
+    "location": {
+      "latitude": 14.6211,
+      "longitude": -90.5269,
+      "accuracyMeters": null,
+      "source": "user_selected",
+      "capturedAt": "2026-12-10T16:02:00Z"
+    },
+    "subjectExpectedRevision": 3
+  }
+}
