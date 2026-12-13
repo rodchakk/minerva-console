@@ -1,0 +1,68 @@
+{
+  "mission": "OPS-LAB-002",
+  "evidenceDate": "2026-12-13",
+  "timezone": "America/Guatemala",
+  "branch": "codex/ops-lab-002",
+  "baseCommit": "5e426f5ad8b3be21cc65bd3489c81e980aa2f118",
+  "engine": {
+    "product": "PostgreSQL",
+    "version": "17.10",
+    "serverVersionNum": "170010",
+    "native": true,
+    "endpoint": "127.0.0.1",
+    "disposableCluster": true,
+    "remoteCredentialBindings": []
+  },
+  "runs": {
+    "unmodifiedBaseline": { "passed": 16, "failed": 0 },
+    "final": { "passed": 22, "failed": 0, "testDurationMs": 16818 }
+  },
+  "tests": [
+    { "name": "fresh builds are deterministic and roles are least-privilege", "ok": true, "durationMs": 536 },
+    { "name": "READ COMMITTED transaction order is authority lock, access, receipt, then mutable checks", "ok": true, "durationMs": 117 },
+    { "name": "unnamed provisional discovery persists without GPS coordinates", "ok": true, "durationMs": 184 },
+    { "name": "visit and target completion commit five entities and one receipt atomically", "ok": true, "durationMs": 179 },
+    { "name": "stale revisions and mismatched target links roll back without publication", "ok": true, "durationMs": 598 },
+    { "name": "authority lock orders late commits and reuses a rolled-back revision", "ok": true, "durationMs": 2261 },
+    { "name": "concurrent identical retries replay one receipt before stale preconditions", "ok": true, "durationMs": 905 },
+    { "name": "concurrent changed-hash retry loses with no second domain effect", "ok": true, "durationMs": 917 },
+    { "name": "receipt replay requires current authorization and the original scope", "ok": true, "durationMs": 541 },
+    { "name": "snapshot lock gives a fixed HWM on both sides of a waiting command", "ok": true, "durationMs": 1749 },
+    { "name": "permission change serializes with snapshot and invalidates later pages", "ok": true, "durationMs": 1181 },
+    { "name": "change pages keep whole revisions, fixed HWM, and cursor/checkpoint binding", "ok": true, "durationMs": 951 },
+    { "name": "scope change between change pages forces resnapshot while preserving outbox", "ok": true, "durationMs": 639 },
+    { "name": "bigint authority revisions cross the JSON boundary as exact decimal strings", "ok": true, "durationMs": 172 },
+    { "name": "tombstones survive day 31 and expire only after the 45-day floor", "ok": true, "durationMs": 453 },
+    { "name": "purged tombstones advance a durable authority floor and reject older checkpoints", "ok": true, "durationMs": 589 },
+    { "name": "cleanup removes only complete revisions and advances the floor atomically", "ok": true, "durationMs": 456 },
+    { "name": "change-page generation and cleanup serialize on the authority row", "ok": true, "durationMs": 1163 },
+    { "name": "two restricted actors receive disjoint objects, tombstones, and nonenumerating denials", "ok": true, "durationMs": 610 },
+    { "name": "server adapter derives identity, hashes validated JCS, and emits approved typed projections", "ok": true, "durationMs": 482 },
+    { "name": "checkpoint kid, expiry, overlap rotation, retirement, and unknown keys fail closed", "ok": true, "durationMs": 982 },
+    { "name": "local custom-format backup restores data, receipts, grants, and function owners", "ok": true, "durationMs": 1153 }
+  ],
+  "sha256": {
+    "001_reconstructed_baseline.sql": "d0d4fd43bbb1377276688daef36fa022b669687b1a51cfd96791dac82261fb1c",
+    "002_persistence_sync_remediation.sql": "5d6fd6be4c569d264596a4bf8e2d13ee02f372d63b4503d5720de89eddc67c4e",
+    "run-lab.mjs": "f9d89f27faccb1864fe82b678f86c09d125ccae508e3a3f1fdd63cd29767307a",
+    "synthetic-request-adapter.mjs": "63fdcabc9714a8b28e2eea9dee9e087c4c535f79034704fedafc6c9b3d71c892"
+  },
+  "resolved": {
+    "silentLossAfterHistoryPurge": true,
+    "durablePerAuthorityRetentionFloor": true,
+    "oldCheckpointResnapshotRequired": true,
+    "cleanupPageSerialization": true,
+    "disjointPerObjectIsolation": true,
+    "serverDerivedIdentityAndJcsHash": true,
+    "openApiTypedV03Projections": true,
+    "checkpointKidIatExpRotation": true,
+    "realPostgresqlAdversarialTests": true
+  },
+  "evidenceBoundary": {
+    "syntheticTrustBoundaryOnly": true,
+    "hostedAuthProven": false,
+    "hostedProviderProven": false,
+    "physicalDeviceProven": false,
+    "productionRpoRtoProven": false
+  }
+}
