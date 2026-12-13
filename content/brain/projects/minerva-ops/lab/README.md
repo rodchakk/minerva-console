@@ -1,8 +1,10 @@
-# OPS-LAB-001 synthetic PostgreSQL laboratory
+# OPS-LAB-002 persistence and synchronization laboratory
 
-This directory is an isolated experiment derived from the candidate contracts at
-commit `b68b7c942dd595d4f7f258211784b6fcccf62e56`. It does not implement the product
-and does not contain recovered historical DDL.
+This directory is an isolated experiment based on OPS-LAB-001 at commit
+`5e426f5ad8b3be21cc65bd3489c81e980aa2f118` and the corrected OpenAPI contract
+already present in that tree. `002_persistence_sync_remediation.sql` preserves the
+original reconstructed baseline and applies the bounded OPS-LAB-002 corrections.
+It does not implement the product and does not contain recovered historical DDL.
 
 ## Safety boundary
 
@@ -38,9 +40,14 @@ not connect to the already-running system cluster.
 
 - `sql/001_reconstructed_baseline.sql` — reconstructed experimental schema,
   least-privilege roles/grants, authority transactions, snapshots and HMAC tokens.
+- `sql/002_persistence_sync_remediation.sql` — durable retention floor,
+  whole-revision cleanup, object scopes, typed projections and rotating tokens.
+- `synthetic-request-adapter.mjs` — validated command adapter with server-derived
+  identity and internal RFC 8785/JCS SHA-256 hashing.
 - `run-lab.mjs` — disposable-cluster orchestration, real multi-connection tests,
   deterministic build comparison and local backup/restore drill.
 - `evidence/ops-lab-001-postgresql-17.10.json` — recorded final execution result.
+- `evidence/ops-lab-002-postgresql-17.10.json` — 22/22 remediation evidence.
 
 ## Executable coverage
 
@@ -59,12 +66,23 @@ The runner proves, with separate `psql` processes where concurrency matters:
 11. authenticated base64url HMAC checkpoint/cursor pairing, fixed incremental HWM,
     whole-revision pages, tamper rejection and outbox-preserving resnapshot errors;
 12. exact decimal-string transport above JavaScript's safe integer;
-13. 31-day tombstone survival and deletion only beyond the 45-day floor; and
-14. custom-format dump/restore with data, receipt, ownership and grant checks.
+13. 31-day tombstone survival and deletion only beyond the 45-day floor;
+14. durable per-authority retention floors and `RESNAPSHOT_REQUIRED` for a
+    checkpoint preceding a purged tombstone;
+15. whole-revision cleanup and authority-lock serialization against page reads;
+16. disjoint per-object scopes for two actors, including tombstones and
+    nonenumerating denials;
+17. server-session actor derivation, validated JCS replay hashes and closed
+    OpenAPI/V03 mission projections;
+18. checkpoint `kid`, `iat`, `exp`, signing overlap, retirement and unknown-key
+    fail-closed behavior; and
+19. custom-format dump/restore with data, receipt, ownership and grant checks.
 
 ## Evidence boundary
 
 Passing this runner is evidence for the reconstructed transaction protocol on one
-local PostgreSQL 17.10 engine. It is not evidence for hosted Auth, provider grants,
-key rotation, multi-region durability, production throughput, physical-device
-offline behavior, SQLCipher, or production RPO/RTO. Those remain follow-on gates.
+local PostgreSQL 17.10 engine. Token rotation and the request trust boundary use
+synthetic keys, a synthetic clock and a trusted-session fixture. They are not
+evidence for hosted Auth, provider grants/key custody, multi-region durability,
+production throughput, physical-device offline behavior, SQLCipher or production
+RPO/RTO. Those remain follow-on gates.
