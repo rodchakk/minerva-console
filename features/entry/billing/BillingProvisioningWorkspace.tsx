@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleOff, Database, Home, Lock, Pencil, Search, Settings2, ShieldCheck, Users, WalletCards } from "lucide-react";
 import {
   linkEntryBillingCommunityAction,
@@ -132,7 +132,7 @@ export function BillingProvisioningWorkspace({ communityId, entryStatus, unavail
           <OpeningStep communityId={communityId} units={unitRows} opening={opening} ledger={ledger} editable={isEditable("opening")} defaultDate={defaultDate}/>
         </SectionCard> : null}
 
-        {step === "review" ? <ReviewStep communityId={communityId} active={active} mode={mode} complete={complete} readiness={readiness} requirements={requirements} monthlyRule={monthlyRule} participating={participating.length} totalUnits={unitRows.length} staffCount={staffRows.length} opening={opening} settings={settings} onSection={setStep}/> : null}
+        {step === "review" ? <ReviewStep key={mode} communityId={communityId} active={active} mode={mode} complete={complete} readiness={readiness} requirements={requirements} monthlyRule={monthlyRule} participating={participating.length} totalUnits={unitRows.length} staffCount={staffRows.length} opening={opening} settings={settings} onSection={setStep}/> : null}
 
         <div className="flex items-center justify-between"><button type="button" disabled={index===0} onClick={()=>setStep(steps[Math.max(0,index-1)].id)} className={ghostButton}><ChevronLeft className="size-4"/>Back</button><p className="text-xs text-zinc-500">Step {index+1} of 5</p><button type="button" disabled={index===steps.length-1} onClick={()=>setStep(steps[Math.min(steps.length-1,index+1)].id)} className={ghostButton}>Continue<ChevronRight className="size-4"/></button></div>
       </div>
@@ -149,7 +149,10 @@ function UnitsTable({ communityId, units, editable, defaultMonth, defaultFee }: 
   const visible = filtered.slice(page * UNITS_PAGE, page * UNITS_PAGE + UNITS_PAGE);
   const includedOf = (u: Row) => draft[String(u.unit_account_id)]?.included ?? (u.included !== false && u.billing_end == null);
   const count = units.filter(includedOf).length;
-  const changes = Object.entries(draft).map(([unitAccountId, change]) => ({ unitAccountId, ...change, housingClass: text(units.find((u) => u.unit_account_id === unitAccountId)?.housing_class, "standard") }));
+  const edited = Object.entries(draft).map(([unitAccountId, change]) => ({ unitAccountId, ...change, housingClass: text(units.find((u) => u.unit_account_id === unitAccountId)?.housing_class, "standard") }));
+  // Participating units without monthly terms cannot be billed; saving gives them the default terms.
+  const missingTerms = units.filter((u) => includedOf(u) && !text(u.housing_class) && !(String(u.unit_account_id) in draft)).map((u) => ({ unitAccountId: String(u.unit_account_id), fee: "", housingClass: "standard" }));
+  const changes = [...edited.map((c) => (!text(units.find((u) => u.unit_account_id === c.unitAccountId)?.housing_class) && c.included !== false && !("fee" in c) ? { ...c, fee: "" } : c)), ...missingTerms];
   const update = (id: string, patch: { included?: boolean; fee?: string }) => setDraft((d) => ({ ...d, [id]: { ...d[id], ...patch } }));
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -168,6 +171,7 @@ function UnitsTable({ communityId, units, editable, defaultMonth, defaultFee }: 
       </table>
     </div>
     {pages > 1 ? <div className="flex items-center justify-end gap-2 text-xs text-zinc-400"><button type="button" className={ghostButton} disabled={page===0} onClick={() => setPage(page-1)}>Previous</button>Page {page+1} of {pages}<button type="button" className={ghostButton} disabled={page>=pages-1} onClick={() => setPage(page+1)}>Next</button></div> : null}
+    {missingTerms.length ? <p className="text-xs text-amber-200">{missingTerms.length} participating unit{missingTerms.length === 1 ? "" : "s"} still need monthly terms; saving applies the default fee to them.</p> : null}
     <p className="text-xs text-zinc-500">Linked units remain separate financial accounts. A relationship does not combine their fees or balances. Changes apply from {monthLabel(defaultMonth)}; existing charges are not modified.</p>
     {editable ? <BillingActionForm action={saveEntryBillingUnitsAction} className="flex flex-wrap items-center gap-3" submitLabel={changes.length ? `Save ${changes.length} unit change${changes.length === 1 ? "" : "s"}` : "No unit changes"} pendingLabel="Saving units…" buttonClassName={buttonClass}>
       <input type="hidden" name="consoleCommunityId" value={communityId}/><input type="hidden" name="effectiveMonth" value={defaultMonth}/><input type="hidden" name="changes" value={JSON.stringify(changes)}/>
@@ -290,6 +294,9 @@ function ToggleRow({title,copy,checked,note}:{title:string;copy:string;checked:b
 function ReadOnlySetting({title,copy,value}:{title:string;copy:string;value:string}) { return <div className="flex items-center gap-4 py-4"><div className="flex-1"><b className="block text-sm text-zinc-100">{title}</b><p className="mt-1 text-xs text-zinc-500">{copy}</p></div><span className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-zinc-300">{value}</span></div>; }
 
 function SectionCard({ title, description, ready, editing, onEdit, onCancel, children }: { title:string; description:string; ready:boolean; editing:boolean; onEdit:()=>void; onCancel:()=>void; children:React.ReactNode }) {
-  return <section className="rounded-xl border border-white/10 bg-[#24202B] p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-lg font-semibold text-white">{title}</h2><p className="mt-1 text-sm leading-6 text-zinc-400">{description}</p></div><div className="flex items-center gap-2">{badge(ready)}{ready?<button type="button" onClick={editing?onCancel:onEdit} className="inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-white/10 px-3 text-xs font-semibold text-zinc-200 hover:bg-white/5"><Pencil className="size-3.5"/>{editing?"Finish editing":"Edit section"}</button>:null}</div></div><div className="mt-5">{children}</div></section>;
+  // A section that turns configured while open collapses to read-only; say so instead of silently closing.
+  const wasPending = useRef(!ready);
+  const justCompleted = wasPending.current && ready;
+  return <section className="rounded-xl border border-white/10 bg-[#24202B] p-6">{justCompleted ? <p role="status" className="mb-4 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.06] px-3 py-2 text-xs text-emerald-200">Saved. This section is now configured.</p> : null}<div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-lg font-semibold text-white">{title}</h2><p className="mt-1 text-sm leading-6 text-zinc-400">{description}</p></div><div className="flex items-center gap-2">{badge(ready)}{ready?<button type="button" onClick={editing?onCancel:onEdit} className="inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-white/10 px-3 text-xs font-semibold text-zinc-200 hover:bg-white/5"><Pencil className="size-3.5"/>{editing?"Finish editing":"Edit section"}</button>:null}</div></div><div className="mt-5">{children}</div></section>;
 }
 function ReadGrid({items}:{items:Array<[string,string]>}) { return <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map(([label,value])=><div key={label} className="rounded-lg border border-white/10 bg-black/10 p-4"><dt className="text-xs text-zinc-500">{label}</dt><dd className="mt-1 break-words text-sm font-medium text-zinc-200">{value}</dd></div>)}</dl>; }
