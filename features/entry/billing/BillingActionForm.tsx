@@ -20,6 +20,7 @@ type BillingActionFormProps = {
   pendingLabel?: string;
   buttonClassName: string;
   buttonContainerClassName?: string;
+  disabled?: boolean;
 };
 
 export function BillingActionForm({
@@ -30,22 +31,24 @@ export function BillingActionForm({
   pendingLabel = "Saving…",
   buttonClassName,
   buttonContainerClassName,
+  disabled = false,
 }: BillingActionFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
 
   return (
     <form action={formAction} className={className}>
       {children}
-      <div className={buttonContainerClassName}>
+      {/* A fieldset disables the submit button natively while a precondition is unmet. */}
+      <fieldset disabled={disabled} className={buttonContainerClassName}>
         <button
           type="submit"
           disabled={pending}
-          aria-disabled={pending}
+          aria-disabled={pending || disabled}
           className={buttonClassName}
         >
           {pending ? pendingLabel : submitLabel}
         </button>
-      </div>
+      </fieldset>
       {state.message ? (
         <p
           role="status"

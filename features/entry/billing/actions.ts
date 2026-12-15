@@ -77,6 +77,13 @@ function actionErrorMessage(error: unknown) {
     ["billing_community_link_required", "Link this Console community to its ENTRY community before changing Billing."],
     ["community_already_provisioned", "This community already has a financial configuration."],
     ["issuer_verified_identity_required", "The selected person needs an issuer-verified financial identity before access can be granted."],
+    ["billing_opening_pending", "Activation is blocked: choose how opening balances start, and post or discard any prepared opening batch first."],
+    ["billing_units_required", "Activation is blocked until at least one unit participates in billing."],
+    ["opening_balances_exist", "Opening balances were already prepared or published for this community; it cannot start from zero."],
+    ["opening_cutoff_required", "Existing balances need a cutoff date."],
+    ["opening_unit_already_has_ledger", "One of the units already has published balances. Published balances cannot be replaced."],
+    ["active_verified_financial_principal_required", "This person needs a verified financial identity before a financial role can be assigned."],
+    ["financial_capability_required", "The linked ENTRY administrator is not allowed to assign financial roles."],
     ["Entry Billing local bridge is not configured", "The isolated ENTRY Billing bridge is unavailable. No change was made."],
     ["fetch failed", "The isolated ENTRY Billing bridge could not be reached. No change was confirmed."],
   ];
@@ -289,4 +296,119 @@ export const prepareEntryBillingOpeningAction: BillingConsoleAction = async (
 ) => actionResult(
   "Opening balance batch prepared. Independent approval and posting are still required in ENTRY Admin.",
   () => prepareEntryBillingOpeningMutation(formData),
+);
+// ---------------------------------------------------------------------------
+// R7-R2 setup assistant: batch saves from the tables, explicit opening
+// decision and least-privilege financial roles. Each change still goes
+// through the existing ENTRY bridge RPCs (same validation, audit and
+// idempotency); nothing here writes to ENTRY directly.
+
+const FINANCIAL_ROLE_CAPABILITIES = {
+  financial_admin: ["config.manage", "obligations.manage", "obligations.read", "payments.read_all", "audit.read", "opening.manage"],
+  treasurer: ["obligations.read", "transfers.confirm", "bank.reconcile", "cash.reconcile", "payments.read_all", "audit.read", "opening.approve", "opening.post"],
+  collector: ["cash.receive", "cash.handover"],
+} as const;
+type FinancialRole = keyof typeof FINANCIAL_ROLE_CAPABILITIES | "none";
+
+function jsonList(formData: FormData, key: string, max: number): Array<Record<string, unknown>> {
+  const raw = formData.get(key);
+  if (typeof raw !== "string" || raw.length > 200_000) throw new Error("Change list is invalid.");
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed) || parsed.length > max) throw new Error("Change list is invalid.");
+  return parsed.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object");
+}
+
+function centsFromText(value: unknown, label: string) {
+  if (typeof value !== "string" || !/^\d{1,13}(?:\.\d{1,2})?$/.test(value)) throw new Error(`${label} must use up to two decimal places.`);
+  const [whole, fraction = ""] = value.split(".");
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  if (!Number.isSafeInteger(cents) || cents <= 0) throw new Error(`${label} is outside the allowed range.`);
+  return cents;
+}
+
+async function saveEntryBillingUnitsMutation(formData: FormData) {
+  const effectiveMonth = month(formData.get("effectiveMonth"));
+  const changes = jsonList(formData, "changes", 2000);
+  if (!changes.length) throw new Error("No unit changes to save.");
+  for (const change of changes) {
+    const unitAccountId = uuid(typeof change.unitAccountId === "string" ? change.unitAccountId : null, "Unit");
+    if (typeof change.included === "boolean") {
+      await entryBridgeAction(formData, "entry_billing_console_set_unit_participation_v1", {
+        p_unit_account_id: unitAccountId, p_included: change.included, p_effective_month: effectiveMonth,
+      });
+    }
+    if ("fee" in change) {
+      const overrideCents = change.fee === "" || change.fee === null ? null : centsFromText(change.fee, "Individual fee");
+      await entryBridgeAction(formData, "entry_billing_console_set_unit_terms_v1", {
+        p_unit_account_id: unitAccountId,
+        p_housing_class: typeof change.housingClass === "string" && change.housingClass.trim() ? change.housingClass.trim().slice(0, 80) : "standard",
+        p_effective_from: effectiveMonth, p_effective_to: null, p_override_cents: overrideCents,
+        p_discount_cents: 0, p_exempt: false, p_reason: "Individual fee set in Minerva Console", p_request_id: crypto.randomUUID(),
+      });
+    }
+  }
+}
+
+async function saveEntryBillingStaffMutation(formData: FormData) {
+  const assignments = jsonList(formData, "assignments", 500);
+  if (!assignments.length) throw new Error("No personnel changes to save.");
+  for (const assignment of assignments) {
+    const subject = uuid(typeof assignment.userId === "string" ? assignment.userId : null, "User");
+    const role = assignment.role as FinancialRole;
+    if (role !== "none" && !(role in FINANCIAL_ROLE_CAPABILITIES)) throw new Error("Financial role is invalid.");
+    await entryBridgeAction(formData, "entry_billing_console_manage_staff_v1", {
+      p_subject_user_id: subject,
+      p_capabilities: role === "none" ? [] : [...FINANCIAL_ROLE_CAPABILITIES[role]],
+      p_enabled: role !== "none",
+    });
+  }
+}
+
+async function setEntryBillingOpeningDecisionMutation(formData: FormData) {
+  const decision = formData.get("decision");
+  if (decision !== "zero" && decision !== "existing") throw new Error("Opening decision is invalid.");
+  const cutoffDate = decision === "existing" ? requiredText(formData, "cutoffDate", "Cutoff date", 10) : null;
+  if (cutoffDate && (!/^\d{4}-\d{2}-\d{2}$/.test(cutoffDate) || Number.isNaN(Date.parse(`${cutoffDate}T00:00:00Z`)))) throw new Error("Cutoff date is invalid.");
+  await entryBridgeAction(formData, "entry_billing_console_set_opening_decision_v1", {
+    p_decision: decision, p_cutoff_date: cutoffDate,
+  });
+}
+
+async function prepareEntryBillingOpeningBatchMutation(formData: FormData) {
+  const cutoffDate = requiredText(formData, "cutoffDate", "Cutoff date", 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cutoffDate) || Number.isNaN(Date.parse(`${cutoffDate}T00:00:00Z`))) throw new Error("Cutoff date is invalid.");
+  const evidence = requiredText(formData, "sourceLabel", "Evidence reference", 200);
+  const rows = jsonList(formData, "items", 100);
+  const items = rows.filter((row) => typeof row.amount === "string" && row.amount !== "").map((row) => ({
+    unit_account_id: uuid(typeof row.unitAccountId === "string" ? row.unitAccountId : null, "Unit"),
+    amount_cents: centsFromText(row.amount, "Opening balance"),
+    concept_key: "opening_balance",
+    due_date: cutoffDate,
+  }));
+  if (!items.length) throw new Error("Enter at least one opening balance.");
+  await entryBridgeAction(formData, "entry_billing_console_set_opening_decision_v1", { p_decision: "existing", p_cutoff_date: cutoffDate });
+  const preview = await entryBridgeAction(formData, "entry_billing_console_preview_opening_v1", {
+    p_cutoff_date: cutoffDate, p_source_label: evidence, p_items: items,
+  });
+  if (!preview || typeof preview !== "object" || !("manifest_sha256" in preview)) throw new Error("Opening preview did not return a manifest.");
+  await entryBridgeAction(formData, "entry_billing_console_prepare_opening_v1", {
+    p_cutoff_date: cutoffDate, p_source_label: evidence, p_items: items, p_request_id: crypto.randomUUID(),
+  });
+}
+
+export const saveEntryBillingUnitsAction: BillingConsoleAction = async (_previousState, formData) => actionResult(
+  "Participating units saved for future monthly generation. Existing obligations were not changed.",
+  () => saveEntryBillingUnitsMutation(formData),
+);
+export const saveEntryBillingStaffAction: BillingConsoleAction = async (_previousState, formData) => actionResult(
+  "Financial personnel updated with least-privilege roles and recorded for audit.",
+  () => saveEntryBillingStaffMutation(formData),
+);
+export const setEntryBillingOpeningDecisionAction: BillingConsoleAction = async (_previousState, formData) => actionResult(
+  "Opening decision recorded. No balance was imported.",
+  () => setEntryBillingOpeningDecisionMutation(formData),
+);
+export const prepareEntryBillingOpeningBatchAction: BillingConsoleAction = async (_previousState, formData) => actionResult(
+  "Opening balances prepared. An independent person must approve and post them in ENTRY Admin before activation.",
+  () => prepareEntryBillingOpeningBatchMutation(formData),
 );

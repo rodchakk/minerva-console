@@ -19,10 +19,10 @@ export default async function CommunityBillingPage({ params }: BillingPageProps)
   let unavailable = false;
   try {
     const client = createEntryBillingServiceClient();
-    const { data, error } = await client.rpc("entry_billing_console_status_v1", {
-      p_console_community_id: community.id,
-      p_console_actor_id: user.id,
-    });
+    const args = { p_console_community_id: community.id, p_console_actor_id: user.id };
+    // R7-R2 readable setup view; older bridges only expose the status read model.
+    let { data, error } = await client.rpc("entry_billing_console_setup_v1", args);
+    if (error && (error.code === "PGRST202" || error.code === "42883")) ({ data, error } = await client.rpc("entry_billing_console_status_v1", args));
     if (error) unavailable = true;
     else if (data && typeof data === "object" && !Array.isArray(data)) status = data as Record<string, unknown>;
   } catch {
