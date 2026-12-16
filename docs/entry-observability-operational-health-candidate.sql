@@ -1,7 +1,9 @@
--- RELEASE CANDIDATE ONLY: create migration with pinned Supabase CLI after QA.
+-- Applied through Supabase managed migration API after read-only production dry-run.
 -- Preserve all existing flow, incident, access and authorization behavior.
 -- Guard exact deployed function definitions; abort atomically on drift.
 begin;
+set local lock_timeout = '2s';
+set local statement_timeout = '20s';
 create function public._entry_observability_system_status_v2(flows jsonb, incidents jsonb)
 returns text language sql immutable security invoker set search_path = '' as $policy$
 select case
@@ -119,4 +121,34 @@ begin
   if failed<>0 then raise exception 'Operational health regression: % failing fixtures',failed; end if;
 end;
 $assert$;
+-- Transactional smoke test of actual authorized read models; no user/session writes.
+do $smoke$
+declare
+  admin_id uuid;
+  old_sub text;
+  payload jsonb;
+  status text;
+begin
+  select user_id into admin_id from public.superadmin_users where is_active = true limit 1;
+  if admin_id is null then raise exception 'No active superadmin test context'; end if;
+  old_sub := current_setting('request.jwt.claim.sub', true);
+  perform set_config('request.jwt.claim.sub', admin_id::text, true);
+  payload := public.sa_get_entry_observability_v3(now()-interval '24 hours',now(),null);
+  if jsonb_typeof(payload->'critical_flows') is distinct from 'array' or jsonb_array_length(payload->'critical_flows')<>7 then
+    raise exception 'v3 flow contract changed';
+  end if;
+  status := public._entry_observability_system_status_v2(payload->'critical_flows',payload->'incidents');
+  if payload->'summary'->>'system_status' is distinct from status then raise exception 'v3 aggregation mismatch'; end if;
+  payload := public.sa_get_entry_observability_v5(now()-interval '24 hours',now(),null);
+  if jsonb_typeof(payload->'critical_flows') is distinct from 'array' or jsonb_array_length(payload->'critical_flows')<>7 then
+    raise exception 'v5 flow contract changed';
+  end if;
+  status := public._entry_observability_system_status_v2(payload->'critical_flows',payload->'incidents');
+  if payload->'summary'->>'system_status' is distinct from status then raise exception 'v5 aggregation mismatch'; end if;
+  perform set_config('request.jwt.claim.sub',coalesce(old_sub,''),true);
+  if has_function_privilege('anon','public._entry_observability_system_status_v2(jsonb,jsonb)','EXECUTE')
+    or has_function_privilege('authenticated','public._entry_observability_system_status_v2(jsonb,jsonb)','EXECUTE')
+    then raise exception 'Unexpected public helper privilege'; end if;
+end;
+$smoke$;
 commit;
