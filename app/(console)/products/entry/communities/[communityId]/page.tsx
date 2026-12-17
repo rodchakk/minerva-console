@@ -23,6 +23,7 @@ import {
 import { getCustomerProfileForCommunity } from "@/features/entry/customers/queries";
 import { getCommunityUsersPage } from "@/features/entry/users/queries";
 import { getOnboardingNextStepLabel } from "@/features/entry/onboardingCopy";
+import { entryBillingConfigured } from "@/lib/entry-billing/bridge";
 import { cn } from "@/lib/supabase/utils";
 
 const rubik = Rubik({
@@ -496,6 +497,7 @@ export default async function CommunitySetupPage(
             />
           }
           facilitiesLabel={facilitiesLabel}
+          financeConfigured={entryBillingConfigured()}
           initialTab={initialTab}
           memberCount={community.totalMembers}
           userAccountCount={userAccountCount}

@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
+// The isolated ENTRY Finanzas lab (entry-platform scripts/finanzas-lab/start-console-lab.ps1)
+// runs Console in its own folder under .next so it never collides with another
+// build or server of this checkout. Unset everywhere else.
+const labDistDir = process.env.MINERVA_CONSOLE_LAB_DIST_DIR;
+
 const nextConfig: NextConfig = {
+  ...(labDistDir === ".next/console-lab" ? { distDir: labDistDir } : {}),
   async headers() {
     return [
       {
