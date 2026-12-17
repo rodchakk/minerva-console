@@ -42,31 +42,82 @@ function buildActivationInviteEmail(
     default:
       return {
         subject: `Activa tu cuenta de ENTRY - ${input.communityName}`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1f2937;">
-            <h2 style="color: #111827;">Activa tu cuenta de ENTRY</h2>
-            <p>Hola ${residentName},</p>
-            <p>Tu cuenta para <strong>${communityName}</strong> (unidad: ${unitLabel}) está lista para activarse.</p>
-
-            <div style="margin: 30px 0; padding: 20px; background-color: #f4f4f5; border-radius: 12px; text-align: center;">
-              <p style="margin: 0; font-size: 14px; color: #52525b;">PIN de activación</p>
-              <p style="margin: 10px 0 0 0; font-size: 32px; font-weight: bold; font-family: monospace; letter-spacing: 4px; color: #6d28d9;">
-                ${pin}
-              </p>
-            </div>
-
-            <p style="margin-bottom: 24px;">Abre ENTRY desde tu teléfono o continúa en el navegador para crear tu contraseña.</p>
-
-            <a href="${activationLink}" style="display: inline-block; background-color: #6d28d9; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">
-              Activar mi cuenta
-            </a>
-
-            <p style="margin-top: 30px; font-size: 14px; color: #52525b;">
-              Si el botón no abre, entra a ENTRY y escribe el PIN manualmente.<br/>
-              <em>Este PIN vence en 7 días.</em>
-            </p>
-          </div>
-        `,
+        html: `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>Activa tu cuenta de ENTRY</title>
+<style>
+:root{color-scheme:dark;supported-color-schemes:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e9ef;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;color:#f5f4fb}
+a{color:inherit}
+.frame{width:100%;max-width:480px;table-layout:fixed;background:#0c0d21;border-radius:18px;overflow:hidden}
+.inset{padding-left:34px;padding-right:34px}
+.store-link:hover{background:#252641!important}
+.activate:hover{background:#6348db!important}
+@media(max-width:520px){.outer{padding:12px 10px!important}.inset{padding-left:23px!important;padding-right:23px!important}.headline{font-size:27px!important}.frame{border-radius:14px!important}.code{font-size:43px!important;letter-spacing:8px!important;padding-left:8px!important}.store-label{font-size:15px!important}.step-text{font-size:12px!important}}
+@media(max-width:350px){.inset{padding-left:17px!important;padding-right:17px!important}.headline{font-size:24px!important}.code{font-size:37px!important;letter-spacing:6px!important;padding-left:6px!important}}
+</style>
+</head>
+<body style="margin:0;background:#e9e9ef;font-family:Arial,Helvetica,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">Tu cuenta está lista. Actívala con tu PIN y descarga la aplicación.</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#e9e9ef;"><tr><td class="outer" align="center" style="padding:28px 12px;">
+<!--[if mso]><table role="presentation" width="480"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="frame" bgcolor="#0c0d21" style="max-width:480px;table-layout:fixed;background:#0c0d21;border-radius:18px;overflow:hidden;">
+<tr><td bgcolor="#5539cc" align="center" class="inset" style="background:#5539cc;padding:15px 28px 19px;border-radius:18px 18px 0 0;">
+<img src="https://console.minervatechs.com/branding/entry-email-logo.png" alt="ENTRY" width="278" style="display:block;width:278px;max-width:100%;height:auto;margin:0 auto;color:#ffffff;font-size:28px;font-weight:bold;border:0;outline:none;">
+<p style="font-size:10px;letter-spacing:2.2px;font-weight:bold;color:#e1d9ff;margin:5px 0 7px;">ACTIVACIÓN DE CUENTA</p>
+<h1 class="headline" style="margin:0;font-weight:700;font-size:30px;letter-spacing:-.75px;line-height:1.12;color:#fff;">Tu cuenta está lista.</h1>
+</td></tr>
+<tr><td class="inset" bgcolor="#0c0d21" style="background:#0c0d21;padding:24px 34px 0;">
+<p style="font-size:23px;font-weight:700;color:#f8f7ff;margin:0 0 7px;letter-spacing:-.3px;">Hola, ${residentName}.</p>
+<p style="font-size:15px;line-height:1.6;color:#c9c9d9;margin:0 0 20px;">Activa tu cuenta para gestionar tus visitas y accesos desde la aplicación.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #2d2e46;border-bottom:1px solid #2d2e46;"><tr>
+<td width="49%" valign="top" style="padding:15px 8px 15px 0;"><p style="margin:0 0 6px;color:#b1b2c6;font-size:11px;letter-spacing:1px;">COMUNIDAD</p><p style="margin:0;color:#f4f3fb;font-weight:600;font-size:15px;line-height:1.45;overflow-wrap:anywhere;">${communityName}</p></td>
+<td width="2%" style="padding:0;">&nbsp;</td>
+<td width="49%" valign="top" style="padding:15px 0 15px 12px;border-left:1px solid #2d2e46;"><p style="margin:0 0 6px;color:#b1b2c6;font-size:11px;letter-spacing:1px;">UNIDAD</p><p style="margin:0;color:#f4f3fb;font-weight:600;font-size:15px;line-height:1.45;overflow-wrap:anywhere;">${unitLabel}</p></td>
+</tr></table>
+</td></tr>
+<tr><td class="inset" align="center" style="padding:24px 34px 0;background:#0c0d21;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#15172e" style="background:#15172e;border:1px solid #32334c;border-radius:14px;"><tr><td align="center" style="padding:24px 10px 22px;">
+<p style="margin:0;color:#b8b9cc;font-size:11px;font-weight:600;letter-spacing:1.8px;">PIN DE ACTIVACIÓN</p>
+<p class="code" style="margin:12px 0 9px;padding-left:10px;font-size:50px;line-height:1.1;font-weight:700;letter-spacing:9px;color:#20d39d;font-variant-numeric:tabular-nums;font-family:Arial,Helvetica,sans-serif;">${pin}</p>
+<p style="margin:0;color:#b8b9cc;font-size:12px;line-height:1.5;">Válido durante 7 días</p>
+</td></tr></table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:14px;"><tr><td bgcolor="#5539cc" align="center" style="border-radius:10px;"><a class="activate" href="${activationLink}" style="display:block;text-decoration:none;background:#5539cc;border:1px solid #765ee7;color:#fff;font-size:16px;line-height:1.3;font-weight:700;padding:16px 12px;border-radius:10px;">Activar mi cuenta &nbsp;›</a></td></tr></table>
+<p style="color:#b9b9cd;font-size:13px;line-height:1.55;margin:12px 3px 0;">Si el botón no funciona, abre ENTRY e ingresa tu PIN manualmente.</p>
+</td></tr>
+<tr><td class="inset" style="padding:24px 34px 0;background:#0c0d21;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #2d2e46;"><tr><td style="padding-top:21px;">
+<h2 style="margin:0 0 7px;font-size:19px;letter-spacing:-.25px;color:#f5f4fb;line-height:1.2;font-weight:700;">¿Aún no tienes la aplicación?</h2>
+<p style="font-size:14px;line-height:1.55;color:#b8b9cc;margin:0 0 15px;">Descárgala desde tu tienda oficial.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+<td width="49%" align="center" bgcolor="#191b32" style="background:#191b32;border:1px solid #3b3d55;border-radius:9px;"><a href="https://apps.apple.com/app/id6763486133" class="store-link" style="display:block;text-decoration:none;padding:13px 3px 14px;border-radius:9px;color:#fff;"><span style="display:block;font-size:12px;color:#c1c2d5;line-height:1.5;">iPhone · iOS</span><span class="store-label" style="display:block;font-size:17px;font-weight:600;line-height:1.4;">App Store</span></a></td>
+<td width="2%">&nbsp;</td>
+<td width="49%" align="center" bgcolor="#191b32" style="background:#191b32;border:1px solid #3b3d55;border-radius:9px;"><a href="https://play.google.com/store/apps/details?id=com.minervatechnologies.entry" class="store-link" style="display:block;text-decoration:none;padding:13px 3px 14px;border-radius:9px;color:#fff;"><span style="display:block;font-size:12px;color:#c1c2d5;line-height:1.5;">Android</span><span class="store-label" style="display:block;font-size:17px;font-weight:600;line-height:1.4;">Google Play</span></a></td>
+</tr></table>
+<p style="margin:14px 0 0;text-align:center;font-size:13px;line-height:1.4;"><a style="color:#d5cbff;text-decoration:underline;" href="https://www.minervatechs.com/entry">Ver opciones de descarga en nuestra web</a></p>
+</td></tr></table>
+</td></tr>
+<tr><td class="inset" style="padding:24px 34px 0;background:#0c0d21;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #2d2e46;"><tr>
+<td width="33%" valign="top" align="center" style="padding:18px 3px 0;"><span style="display:block;color:#d2c9ff;font-size:18px;line-height:1.3;letter-spacing:1px;font-weight:600;">01</span><p class="step-text" style="font-size:13px;color:#c9cadb;line-height:1.4;margin:5px 0 0;">Descarga<br>la app.</p></td>
+<td width="34%" valign="top" align="center" style="padding:18px 3px 0;"><span style="display:block;color:#d2c9ff;font-size:18px;line-height:1.3;letter-spacing:1px;font-weight:600;">02</span><p class="step-text" style="font-size:13px;color:#c9cadb;line-height:1.4;margin:5px 0 0;">Activa<br>tu cuenta.</p></td>
+<td width="33%" valign="top" align="center" style="padding:18px 3px 0;"><span style="display:block;color:#d2c9ff;font-size:18px;line-height:1.3;letter-spacing:1px;font-weight:600;">03</span><p class="step-text" style="font-size:13px;color:#c9cadb;line-height:1.4;margin:5px 0 0;">Crea<br>tu contraseña.</p></td>
+</tr></table>
+<p style="font-size:12px;line-height:1.6;color:#b4b5ca;margin:20px 0 0;text-align:center;"><strong style="font-weight:600;color:#c9cadb;">Tu PIN es personal. No lo compartas.</strong><br>Si no esperabas este correo, contacta a la administración de tu comunidad.</p>
+</td></tr>
+<tr><td class="inset" align="center" style="background:#0c0d21;padding:22px 34px 27px;border-radius:0 0 18px 18px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #2d2e46;"><tr><td align="center" style="padding-top:17px;"><p style="color:#b4b5ca;font-size:12px;line-height:1.4;margin:0 0 4px;">Powered by <strong style="color:#e4e3ef;font-weight:600;">Minerva Technologies</strong></p><a href="https://www.minervatechs.com" style="color:#b4b5ca;font-size:12px;text-decoration:none;">minervatechs.com</a></td></tr></table></td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table>
+</body>
+</html>`,
+        text: `Hola ${input.residentName || "residente"}.\n\nTu cuenta está lista.\nComunidad: ${input.communityName}\nUnidad: ${input.unitLabel || "-"}\nPIN de activación: ${input.pin}\nVálido durante 7 días.\n\nActiva tu cuenta: ${input.activationLink}\nSi el botón no funciona, abre ENTRY e ingresa tu PIN manualmente.\n\nDescarga la aplicación:\nApp Store: https://apps.apple.com/app/id6763486133\nGoogle Play: https://play.google.com/store/apps/details?id=com.minervatechnologies.entry\nhttps://www.minervatechs.com/entry\n\nTu PIN es personal. No lo compartas.\nPowered by Minerva Technologies`,
       };
   }
 }
@@ -274,6 +325,7 @@ export async function sendActivationEmails(input: {
         to: [item.email],
         subject: emailContent.subject,
         html: emailContent.html,
+        text: emailContent.text,
       });
 
       if (resendError) {
