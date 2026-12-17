@@ -83,6 +83,7 @@ function actionErrorMessage(error: unknown) {
     ["opening_cutoff_required", "Existing balances need a cutoff date."],
     ["opening_unit_already_has_ledger", "One of the units already has published balances. Published balances cannot be replaced."],
     ["active_verified_financial_principal_required", "This person needs a verified financial identity before a financial role can be assigned."],
+    ["guard_financial_access_forbidden", "Security staff cannot hold financial roles in ENTRY Finanzas. No change was made."],
     ["financial_capability_required", "The linked ENTRY administrator is not allowed to assign financial roles."],
     ["Entry Billing local bridge is not configured", "The isolated ENTRY Billing bridge is unavailable. No change was made."],
     ["fetch failed", "The isolated ENTRY Billing bridge could not be reached. No change was confirmed."],
@@ -396,6 +397,19 @@ async function prepareEntryBillingOpeningBatchMutation(formData: FormData) {
   });
 }
 
+// Community projects switch (Module controls). Goes through the certified
+// ENTRY contract entry_billing_console_set_projects_enabled_v1: the linked
+// administrator needs config.manage; ENTRY records the change and its audit.
+// Disabling keeps existing projects and contributions.
+async function setEntryBillingProjectsMutation(formData: FormData) {
+  const enabled = formData.get("enabled");
+  if (enabled !== "true" && enabled !== "false") throw new Error("Projects switch is invalid.");
+  await entryBridgeAction(formData, "entry_billing_console_set_projects_enabled_v1", { p_enabled: enabled === "true" });
+}
+export const setEntryBillingProjectsAction: BillingConsoleAction = async (_previousState, formData) => actionResult(
+  formData.get("enabled") === "true" ? "Community projects enabled." : "Community projects disabled. Existing projects and contributions are kept.",
+  () => setEntryBillingProjectsMutation(formData),
+);
 export const saveEntryBillingUnitsAction: BillingConsoleAction = async (_previousState, formData) => actionResult(
   "Participating units saved for future monthly generation. Existing obligations were not changed.",
   () => saveEntryBillingUnitsMutation(formData),
