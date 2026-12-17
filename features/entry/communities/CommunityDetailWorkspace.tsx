@@ -25,6 +25,8 @@ type CommunityDetailWorkspaceProps = {
   activityItems: CommunityAdminActivityPreview[];
   adminActivityCount: number | null;
   communityId: string;
+  /** False hides the finance row: this Console has no ENTRY Finanzas bridge. */
+  financeConfigured?: boolean;
   destinationActiveCount: number;
   destinationsManager: ReactNode;
   facilityControl: ReactNode;
@@ -187,6 +189,7 @@ export function CommunityDetailWorkspace({
   destinationsManager,
   facilityControl,
   facilitiesLabel,
+  financeConfigured = false,
   initialTab = "overview",
   memberCount,
   userAccountCount,
@@ -346,7 +349,7 @@ export function CommunityDetailWorkspace({
               action={facilityControl}
             />
 
-            <OperationRow
+            {financeConfigured ? <OperationRow
               icon={WalletCards}
               title="ENTRY Finanzas"
               description="Configure monthly rules, included units, authorized financial staff, and opening balances."
@@ -360,7 +363,7 @@ export function CommunityDetailWorkspace({
                   <ChevronRight className="size-3.5" aria-hidden />
                 </WorkspaceButton>
               }
-            />
+            /> : null}
           </section>
 
           <aside className="grid gap-3">
