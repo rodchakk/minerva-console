@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireSuperadmin } from "@/features/auth/requireSuperadmin";
 import { getCommunityWithProgress } from "@/features/entry/communities/queries";
 import { createEntryBillingServiceClient } from "@/lib/entry-billing/client";
+import { BANK_CODES } from "@/features/entry/billing/bankCatalog";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -426,3 +427,56 @@ export const prepareEntryBillingOpeningBatchAction: BillingConsoleAction = async
   "Opening balances prepared. An independent person must approve and post them in ENTRY Admin before activation.",
   () => prepareEntryBillingOpeningBatchMutation(formData),
 );
+
+// Receiving bank accounts (R7-R5). ENTRY keeps history: a changed bank or number
+// creates a new account and retires the old one, so past verifications keep their
+// destination. Only the account's last four digits reach the audit trail.
+const BANK_ERRORS: Array<[string, string]> = [
+  ["bank_code_invalid", "Choose a bank from the list."],
+  ["bank_label_invalid", "Enter a short internal name for the account (up to 120 characters)."],
+  ["bank_holder_invalid", "Enter the account holder exactly as the bank shows it."],
+  ["bank_account_number_invalid", "Enter a valid account number (digits, spaces or dashes)."],
+  ["bank_account_type_invalid", "Choose savings or checking."],
+  ["bank_display_order_invalid", "Display order must be between 0 and 99."],
+  ["bank_account_not_found", "This account no longer exists in ENTRY. Reload the page."],
+  ["bank_account_replaced", "This account was already replaced. Reload the page to edit the current one."],
+  ["entry_financial_admin_required", "The linked ENTRY identity is not an active financial administrator with configuration authority."],
+];
+async function saveEntryBillingBankAccountMutation(formData: FormData) {
+  const consoleCommunityId = uuid(formData.get("consoleCommunityId"), "Console community");
+  const idValue = formData.get("treasuryAccountId");
+  const treasuryAccountId = typeof idValue === "string" && idValue ? uuid(idValue, "Bank account") : null;
+  const bankCode = requiredText(formData, "bankCode", "Bank", 40);
+  if (!BANK_CODES.has(bankCode)) throw new Error("bank_code_invalid");
+  const accountType = requiredText(formData, "accountType", "Account type", 20);
+  const order = Number(formData.get("displayOrder") ?? 0);
+  const { user } = await requireConsoleCommunity(consoleCommunityId);
+  const client = createEntryBillingServiceClient();
+  const { data, error } = await client.rpc("entry_billing_console_save_bank_account_v1", {
+    p_console_community_id: consoleCommunityId,
+    p_console_actor_id: user.id,
+    p_treasury_account_id: treasuryAccountId,
+    p_bank_code: bankCode,
+    p_label: requiredText(formData, "label", "Internal name", 120),
+    p_holder_name: requiredText(formData, "holderName", "Account holder", 120),
+    p_account_number: requiredText(formData, "accountNumber", "Account number", 40),
+    p_account_type: accountType,
+    p_active: formData.get("active") === "true",
+    p_display_order: Number.isInteger(order) ? order : -1,
+  });
+  if (error) throw new Error(error.message || "ENTRY rejected the request.");
+  revalidatePath(`/products/entry/communities/${consoleCommunityId}/billing`);
+  return data;
+}
+export const saveEntryBillingBankAccountAction: BillingConsoleAction = async (_previousState, formData) => {
+  try {
+    const result = (await saveEntryBillingBankAccountMutation(formData)) as { action?: string } | null;
+    const message = result?.action === "bank_account_replaced"
+      ? "Bank account updated. The previous number is kept in history for past verifications."
+      : result?.action === "bank_account_updated" ? "Bank account saved." : "Bank account added.";
+    return { ok: true, message };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "";
+    return { ok: false, message: BANK_ERRORS.find(([token]) => detail.includes(token))?.[1] ?? actionErrorMessage(error) };
+  }
+};
