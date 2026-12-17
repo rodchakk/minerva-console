@@ -81,6 +81,7 @@ function actionErrorMessage(error: unknown) {
     ["billing_opening_pending", "Activation is blocked: choose how opening balances start, and post or discard any prepared opening batch first."],
     ["billing_units_required", "Activation is blocked until at least one unit participates in billing."],
     ["opening_balances_exist", "Opening balances were already prepared or published for this community; it cannot start from zero."],
+    ["invalid_fee_rule", "Monthly rules take effect from next month onward. Choose a later first billing month; existing charges are not changed."],
     ["opening_cutoff_required", "Existing balances need a cutoff date."],
     ["opening_unit_already_has_ledger", "One of the units already has published balances. Published balances cannot be replaced."],
     ["active_verified_financial_principal_required", "This person needs a verified financial identity before a financial role can be assigned."],

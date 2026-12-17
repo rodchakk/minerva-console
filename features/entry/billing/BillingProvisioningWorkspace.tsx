@@ -72,6 +72,9 @@ export function BillingProvisioningWorkspace({ communityId, entryStatus, unavail
   const localDate = financialDateParts();
   const defaultMonth = new Date(Date.UTC(Number(localDate.year), Number(localDate.month), 1)).toISOString().slice(0,10);
   const defaultMonthInput = defaultMonth.slice(0,7), defaultDate = `${localDate.year}-${localDate.month}-${localDate.day}`;
+  // A rule change only takes effect from next month on: never propose a month that ENTRY will refuse.
+  const ruleMonth = text(monthlyRule?.effective_from).slice(0,7);
+  const firstBillingMonth = ruleMonth > defaultMonthInput ? ruleMonth : defaultMonthInput;
   const participating = unitRows.filter((unit) => unit.included !== false && unit.billing_end == null);
   const financialStaff = staffRows.filter((person) => ["financial_admin","treasurer"].includes(String(person.financial_role ?? "")) || (Array.isArray(person.capabilities) && person.capabilities.some((c) => c === "obligations.read" || c === "obligations.manage")));
   // The server is the authority: `requirements` comes from the same check that blocks activation.
@@ -121,7 +124,7 @@ export function BillingProvisioningWorkspace({ communityId, entryStatus, unavail
             <label className="grid gap-1.5 text-xs text-zinc-300">Currency<select disabled className={inputClass} defaultValue="HNL"><option value="HNL">HNL - Honduran lempira</option></select></label>
             <label className="grid gap-1.5 text-xs text-zinc-300">Default monthly fee<input name="grossAmount" type="number" min="0.01" step="0.01" required defaultValue={monthlyRule ? (Number(monthlyRule.gross_cents ?? 0)/100).toFixed(2) : ""} className={inputClass}/><small className="text-[11px] text-zinc-500">Monthly amount (HNL) charged to each participating unit.</small></label>
             <label className="grid gap-1.5 text-xs text-zinc-300">Payment due day<input name="dueDay" type="number" min={1} max={31} required defaultValue={String(monthlyRule?.due_day ?? 10)} className={inputClass}/></label>
-            <label className="grid gap-1.5 text-xs text-zinc-300">First billing month<input name="effectiveFrom" type="month" required defaultValue={text(monthlyRule?.effective_from, defaultMonth).slice(0,7) || defaultMonthInput} className={inputClass}/></label>
+            <label className="grid gap-1.5 text-xs text-zinc-300">First billing month<input name="effectiveFrom" type="month" required min={defaultMonthInput} defaultValue={firstBillingMonth} className={inputClass}/></label>
             <ToggleRow title="Automatic generation" copy="Disabled by default. Manual monthly generation remains available to authorized personnel. Automatic recurrence: disabled by policy." checked={false} note="Disabled"/>
             <ToggleRow title="Enable community projects" copy="Allow the community to manage voluntary contributions. Switch it on or off in Module controls on the Finance overview." checked={settings.projects_enabled === true} note={settings.projects_enabled === true ? "Enabled" : "Disabled"}/>
           </BillingActionForm> : <ReadGrid items={[["Currency","HNL - Honduran lempira"],["Default monthly fee",monthlyRule ? money(monthlyRule.gross_cents) : "—"],["Payment due day",String(monthlyRule?.due_day ?? "—")],["First billing month",monthLabel(monthlyRule?.effective_from)],["Automatic generation","Disabled"],["Community projects",settings.projects_enabled === true ? "Enabled" : "Managed in ENTRY Admin"]]}/>}
@@ -302,7 +305,7 @@ function FinanceOverview({communityId,active,linked,settings,readiness,participa
 /** Community projects: the existing Module controls switch, wired to the certified ENTRY contract. */
 function ProjectsToggle({communityId,checked,editable}:{communityId:string;checked:boolean;editable:boolean}) {
   return <div className="py-4 sm:col-span-2"><BillingActionForm action={setEntryBillingProjectsAction} className="flex flex-wrap items-center gap-x-4 gap-y-2" submitLabel={checked?"Disable community projects":"Enable community projects"} pendingLabel="Saving…" disabled={!editable}
-    buttonContainerClassName="order-2" buttonClassName={`relative inline-flex h-6 w-11 shrink-0 rounded-full border border-white/10 text-[0px] transition disabled:cursor-not-allowed disabled:opacity-50 ${checked?"bg-violet-500":"bg-white/10"} after:absolute after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition after:content-[''] ${checked?"after:left-[22px]":"after:left-0.5"}`}>
+    buttonContainerClassName="order-2" buttonClassName={`relative inline-flex h-6 w-11 shrink-0 rounded-full overflow-hidden whitespace-nowrap border border-white/10 indent-[200%] text-transparent transition disabled:cursor-not-allowed disabled:opacity-50 ${checked?"bg-violet-500":"bg-white/10"} after:absolute after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition after:content-[''] ${checked?"after:left-[22px]":"after:left-0.5"}`}>
     <input type="hidden" name="consoleCommunityId" value={communityId}/><input type="hidden" name="enabled" value={String(!checked)}/>
     <div className="order-1 min-w-0 flex-1"><b className="block text-sm text-zinc-100">Community projects</b><p className="mt-1 text-xs text-zinc-500">Voluntary contributions, separate from maintenance.{checked?" Disabling keeps existing projects and contributions.":""}</p></div>
   </BillingActionForm></div>;
