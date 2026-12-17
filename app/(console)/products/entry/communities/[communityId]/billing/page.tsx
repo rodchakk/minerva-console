@@ -37,7 +37,7 @@ export default async function CommunityBillingPage({ params }: BillingPageProps)
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">MINERVA CONSOLE · ENTRY</p><h1 className="mt-1 text-3xl font-semibold text-white">{community.name}</h1><p className="mt-1 text-sm text-zinc-400">Manage community operations and product configuration.</p></div><span className="rounded-full bg-emerald-300/10 px-3 py-1.5 text-xs font-semibold text-emerald-200">Community active</span>
       </header>
-      <nav className="flex gap-1 border-b border-white/10" aria-label="Community workspace"><Link href={`/products/entry/communities/${community.id}`} className="px-4 py-3 text-sm text-zinc-500">Overview</Link><span className="px-4 py-3 text-sm text-zinc-500">Setup</span><span className="px-4 py-3 text-sm text-zinc-500">Activity</span><span className="border-b-2 border-violet-400 px-4 py-3 text-sm font-semibold text-violet-200">Finance</span></nav>
+      <nav className="flex gap-1 border-b border-white/10" aria-label="Community workspace"><Link href={`/products/entry/communities/${community.id}`} className="px-4 py-3 text-sm text-zinc-500">Overview</Link><span className="px-4 py-3 text-sm text-zinc-500">Setup</span><span className="px-4 py-3 text-sm text-zinc-500">Activity</span><span className="border-b-2 border-violet-400 px-4 py-3 text-sm font-semibold text-violet-200">ENTRY Finanzas</span></nav>
       <BillingProvisioningWorkspace communityId={community.id} entryStatus={status} unavailable={unavailable} />
     </main>
   );

@@ -69,3 +69,29 @@ test("activation is blocked in the UI while requirements are pending, and enforc
 test("Set up Finance keeps its arrow on the same line", () => {
   assert.match(workspace, /const buttonClass = "inline-flex[^"]*whitespace-nowrap/);
 });
+
+test("R7-R4: security staff cannot be given a financial role from Console", () => {
+  assert.match(workspace, /data-testid="guard-no-financial-access"/);
+  assert.match(workspace, /Security staff cannot hold financial roles/);
+  assert.match(actions, /guard_financial_access_forbidden/);
+});
+
+test("R7-R4: the existing Community projects switch calls the certified ENTRY contract", () => {
+  assert.match(workspace, /function ProjectsToggle/);
+  assert.match(workspace, /<ProjectsToggle communityId=\{communityId\} checked=\{settings\.projects_enabled===true\}/);
+  assert.match(actions, /entry_billing_console_set_projects_enabled_v1/);
+});
+
+test("R7-R4: module name, personnel counter and disabled vs pending", () => {
+  assert.match(workspace, /ENTRY Finanzas setup/);
+  assert.doesNotMatch(workspace, /Back to Finance<|"Set up Finance"/);
+  // Residents hold a financial membership but are not financial personnel.
+  assert.match(workspace, /staffCount=\{personnel\.length\}/);
+  assert.match(workspace, /residents not counted/);
+  // A module never configured shows "Setup pending", not "Disabled"; unavailable capabilities say so.
+  assert.match(workspace, /Setup pending/);
+  assert.match(workspace, /value="Not available"/);
+  assert.doesNotMatch(workspace, /copy="Future capability; not enabled\." value="Pending"/);
+  // The open setup step survives a save and a reload.
+  assert.match(workspace, /sessionStorage\.setItem\(navKey/);
+});
