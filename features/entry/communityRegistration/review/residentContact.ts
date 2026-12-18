@@ -17,7 +17,6 @@ export type ResidentContactIssue = {
     | "missing_email"
     | "missing_phone"
     | "missing_full_name"
-    | "missing_unit_reference"
     | "shared_email"
     | "shared_phone";
   label: string;
@@ -115,15 +114,6 @@ export function buildResidentContactIssues(
   const issues: ResidentContactIssue[] = [];
 
   for (const field of missingFields) {
-    if (field.code === "unit_reference") {
-      issues.push({
-        key: "unit:reference",
-        kind: "missing_unit_reference",
-        label: "Referencia o ubicación de la vivienda",
-      });
-      continue;
-    }
-
     const position = field.residentPosition ?? 0;
     const name = residentLabel(field);
 
@@ -178,6 +168,16 @@ export function buildResidentContactIssueSignature(
   return issues
     .map((issue) => issue.key)
     .sort()
+    .join("|");
+}
+
+// Contact events recorded while the unit reference was mandatory keep its key in
+// their stored signature. Ignore it so those households are not reported as
+// having new information.
+export function withoutUnitReferenceIssue(signature: string) {
+  return signature
+    .split("|")
+    .filter((key) => key !== "unit:reference")
     .join("|");
 }
 

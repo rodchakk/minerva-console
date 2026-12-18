@@ -96,8 +96,6 @@ function reportMissingFieldMessage(field: RegistrationMissingField) {
       return "Falta correo electrónico";
     case "Phone missing":
       return "Falta teléfono";
-    case "Unit reference missing":
-      return "Falta referencia de la vivienda";
     default:
       return field.message;
   }
@@ -221,18 +219,12 @@ function ReportDocument({
                     <h2 className="text-[28px] font-semibold leading-none tracking-tight text-white">
                       {unit.unitLabel}
                     </h2>
-                    <p
-                      className={
-                        unit.reference
-                          ? "mt-3 flex items-center gap-2 text-[13px] leading-5 text-slate-300"
-                          : "mt-3 flex items-center gap-2 text-[13px] leading-5 text-amber-200"
-                      }
-                    >
+                    <p className="mt-3 flex items-center gap-2 text-[13px] leading-5 text-slate-300">
                       <span className="grid size-5 place-items-center rounded-full bg-violet-400/35 text-violet-100">
                         <MapPin className="size-3.5 fill-violet-100/40" />
                       </span>
                       <span>
-                        Referencia: {unit.reference ?? "Referencia pendiente"}
+                        Referencia: {unit.reference ?? "Sin referencia"}
                       </span>
                     </p>
                   </div>

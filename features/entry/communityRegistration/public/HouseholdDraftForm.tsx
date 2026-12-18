@@ -490,10 +490,8 @@ export function HouseholdDraftForm({
 
   function acceptUnitReference(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!normalizedUnitReference || normalizedUnitReference.length > UNIT_REFERENCE_MAX_LENGTH) {
-      setReferenceError(!normalizedUnitReference
-        ? "Ingresa una referencia de la vivienda para continuar."
-        : "Usa una referencia de 160 caracteres o menos.");
+    if (normalizedUnitReference.length > UNIT_REFERENCE_MAX_LENGTH) {
+      setReferenceError("Usa una referencia de 160 caracteres o menos.");
       return;
     }
     setUnitReferenceDraft(normalizedUnitReference);
@@ -785,13 +783,12 @@ export function HouseholdDraftForm({
         <form noValidate onSubmit={acceptUnitReference} className="border border-slate-100 bg-white px-4 py-4 sm:px-5">
           <label className="block" htmlFor="unit-reference">
             <span className="text-sm font-bold text-slate-950">
-              Referencia de la vivienda
+              Referencia de la vivienda (opcional)
             </span>
             <input
               autoComplete="off"
               className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-base text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-[#5b21b6] focus:shadow-[0_0_0_3px_rgba(91,33,182,0.10)]"
               id="unit-reference"
-              required
               aria-invalid={Boolean(referenceError)}
               aria-describedby={referenceError ? "unit-reference-helper unit-reference-error" : "unit-reference-helper"}
               maxLength={UNIT_REFERENCE_MAX_LENGTH}
@@ -808,7 +805,7 @@ export function HouseholdDraftForm({
             />
           </label>
           <p id="unit-reference-helper" className="mt-2 text-sm leading-6 text-slate-500">
-            Ingresa una calle, avenida, bloque o referencia que ayude a identificar tu vivienda.
+            Si lo deseas, ingresa una calle, avenida, bloque o referencia que ayude a identificar tu vivienda.
           </p>
           {referenceError ? <p role="alert" id="unit-reference-error" className="mt-2 text-sm text-amber-700">{referenceError}</p> : null}
           <button type="submit" className="mt-4 h-12 w-full rounded-xl bg-[#4c1d95] px-4 font-bold text-white">Continuar a residentes</button>
