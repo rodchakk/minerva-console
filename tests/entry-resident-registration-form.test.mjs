@@ -69,7 +69,7 @@ test("changing the titular reorders residents without changing owner semantics",
   );
 });
 
-test("resident-provided registration requires acceptance before resident entry; existing units bypass it", () => {
+test("resident-provided registration offers an optional reference step before resident entry; existing units bypass it", () => {
   assert.match(
     unitLookup,
     /registrationMode=\{state\.result\.registrationMode \?\? registrationMode\}/,
@@ -84,13 +84,14 @@ test("resident-provided registration requires acceptance before resident entry; 
   assert.match(householdForm, /canEnterResidents = !isResidentProvidedUnit \|\| referenceAccepted/);
   assert.match(householdForm, /: canEnterResidents \? \(/);
   assert.match(householdForm, /Continuar a residentes/);
-  assert.doesNotMatch(householdForm, /Referencia de la vivienda[^\n]*opcional/);
+  assert.match(householdForm, /Referencia de la vivienda \(opcional\)/);
+  assert.doesNotMatch(householdForm, /Ingresa una referencia de la vivienda para continuar/);
 });
 
-test("reference acceptance rejects whitespace and oversize input, trims valid input and preserves residents", () => {
+test("reference acceptance allows blank input, rejects oversize input, trims valid input and preserves residents", () => {
   const source = householdForm.match(/function acceptUnitReference[\s\S]*?scrollRegistrationToTop\(\);\s*}/)?.[0];
   assert.ok(source);
-  for (const [draft, expected] of [[" \t\n ", false], ["x".repeat(161), false], ["  frente al parque  ", true]]) {
+  for (const [draft, expected] of [["", true], [" \t\n ", true], ["x".repeat(161), false], ["  frente al parque  ", true]]) {
     let accepted = false;
     let error = null;
     let saved = draft;
@@ -99,7 +100,7 @@ test("reference acceptance rejects whitespace and oversize input, trims valid in
     factory(draft.trim(), 160, (value) => { error = value; }, (value) => { saved = value; }, (value) => { accepted = value; }, () => {})({ preventDefault() {} });
     assert.equal(accepted, expected);
     assert.equal(Boolean(error), !expected);
-    if (expected) assert.equal(saved, "frente al parque");
+    if (expected) assert.equal(saved, draft.trim());
   }
   assert.doesNotMatch(source, /setResidents|setSavedResidentIds|setActiveResidentId/);
   const editReference = householdForm.match(/onClick=\{\(\) => \{\s*setReferenceAccepted\(false\);[\s\S]*?Editar referencia/)?.[0];
@@ -126,7 +127,16 @@ test("resident form defaults first resident to Titular and reassigns exactly one
   assert.equal(residents[1], originals[0]);
 });
 
-function renderHousehold(registrationMode) {
+function loadSubmissionPayload() {
+  const exports = {};
+  new Function("exports", ts.transpile(submissionPayload, {
+    target: ts.ScriptTarget.ES2020,
+    module: ts.ModuleKind.CommonJS,
+  }))(exports);
+  return exports;
+}
+
+function renderHousehold(registrationMode, payload = {}) {
   const state = [];
   let cursor = 0;
   const react = {
@@ -150,7 +160,7 @@ function renderHousehold(registrationMode) {
   new Function("require", "exports", "React", compiled)((name) => {
     if (name === "react") return react;
     if (name === "./PublicRegistrationShell") return { RegistrationStepper: () => null };
-    if (name === "./submissionPayload") return {};
+    if (name === "./submissionPayload") return payload;
     throw new Error(`Unexpected import: ${name}`);
   }, exports, react);
   return () => {
@@ -168,11 +178,11 @@ function renderHousehold(registrationMode) {
   };
 }
 
-test("rendered reference gate blocks residents and reference editing retains the active resident draft", () => {
+test("rendered reference step precedes residents and reference editing retains the active resident draft", () => {
   const render = renderHousehold("resident_provided_units");
   let nodes = render();
   assert.equal(nodes.some((node) => node.props.id === "household-edit-title"), false);
-  nodes.find((node) => node.props.id === "unit-reference").props.onChange({ target: { value: "   " } });
+  nodes.find((node) => node.props.id === "unit-reference").props.onChange({ target: { value: "x".repeat(161) } });
   render().find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   assert.ok(render().find((node) => node.props.id === "unit-reference-error"));
   render().find((node) => node.props.id === "unit-reference").props.onChange({ target: { value: "  frente al parque  " } });
@@ -187,6 +197,66 @@ test("rendered reference gate blocks residents and reference editing retains the
   assert.equal(render().some((node) => node.props.id === "resident-1-name"), false);
   render().find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   assert.equal(render().find((node) => node.props.id === "resident-1-name").props.value, "Ana Test");
+});
+
+test("a blank reference continues to residents and submits without a reference value", async (t) => {
+  const payload = loadSubmissionPayload();
+
+  for (const [draft, expected] of [["", undefined], ["   ", undefined], ["  frente al parque  ", "frente al parque"]]) {
+    const render = renderHousehold("resident_provided_units", payload);
+    const button = (label) => render().find((node) => node.type === "button" && node.props.children === label);
+    const submitForm = () => render().find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+    const input = render().find((node) => node.props.id === "unit-reference");
+    assert.notEqual(input.props.required, true);
+    input.props.onChange({ target: { value: draft } });
+    submitForm();
+    assert.equal(render().some((node) => node.props.id === "unit-reference-error"), false);
+
+    // The remaining resident validations still block an empty resident.
+    button("Agregar residente").props.onClick();
+    submitForm();
+    assert.ok(render().some((node) => node.props.id === "resident-1-name"));
+
+    const fill = (id, value) => render().find((node) => node.props.id === id).props.onChange({ target: { value } });
+    fill("resident-1-name", "Ana Prueba");
+    fill("resident-1-phone", "99990001");
+    fill("resident-1-email", "ana@example.test");
+    submitForm();
+    assert.equal(render().some((node) => node.props.id === "resident-1-name"), false);
+    button("Continuar a revisión").props.onClick();
+
+    let sent;
+    t.mock.method(globalThis, "fetch", async (_url, init) => {
+      sent = JSON.parse(init.body);
+      return { json: async () => ({ ok: true }), ok: true, status: 200 };
+    });
+    await button("Enviar registro").props.onClick();
+    t.mock.restoreAll();
+
+    assert.equal("unitReference" in sent, expected !== undefined);
+    assert.equal(sent.unitReference, expected);
+    const parsed = payload.parseHouseholdSubmissionBody(sent);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.body.unitReference, expected);
+  }
+});
+
+test("server validation treats a blank reference as absent and still rejects invalid values", () => {
+  const { parseHouseholdSubmissionBody } = loadSubmissionPayload();
+  const body = {
+    residents: [{ position: 1, full_name: "Ana Prueba", relationship_to_house: "owner", is_owner_reference: true, email: "ana@example.test", phone: "99990001" }],
+    unitLabel: "10",
+  };
+  for (const extra of [{}, { unitReference: "" }, { unitReference: "   " }]) {
+    const parsed = parseHouseholdSubmissionBody({ ...body, ...extra });
+    assert.equal(parsed.ok, true);
+    assert.equal("unitReference" in parsed.body, false);
+  }
+  for (const unitReference of [null, 10, "x".repeat(161)]) {
+    assert.equal(parseHouseholdSubmissionBody({ ...body, unitReference }).ok, false);
+  }
+  assert.equal(parseHouseholdSubmissionBody({ ...body, unitLabel: "" }).ok, false);
+  assert.equal(parseHouseholdSubmissionBody({ ...body, residents: [] }).ok, false);
 });
 
 test("rendered existing-unit form allows residents without a reference gate", () => {
