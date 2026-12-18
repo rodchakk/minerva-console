@@ -574,3 +574,23 @@ export async function sendCommunityUserPasswordResetEmailAction(input: {
     };
   }
 }
+
+/** Archived accounts stay inactive until a separate, explicit reactivation. */
+export async function setCommunityUserArchivedAction(input: {
+  communityId: string;
+  userId: string;
+  archived: boolean;
+}): Promise<CommunityUserOperationResult> {
+  await requireSuperadmin();
+  const previewReadOnlyError = getEntryPreviewReadOnlyError();
+  if (previewReadOnlyError) return { error: previewReadOnlyError, success: false };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("sa_set_community_user_archived_v1", {
+    p_community_id: input.communityId,
+    p_target_user_id: input.userId,
+    p_archived: input.archived,
+  });
+  if (error) return { error: error.message, success: false };
+  revalidateCommunityUserPaths(input.communityId);
+  return { success: true };
+}

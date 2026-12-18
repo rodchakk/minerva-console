@@ -6,13 +6,14 @@ export default async function CommunityUsersPage(
   props: PageProps<"/products/entry/communities/[communityId]/users">,
 ) {
   const { communityId } = await props.params;
-  const data = await getCommunityUsersPage(communityId);
+  const data = await getCommunityUsersPage(communityId, true);
 
   if (!data.community) {
     notFound();
   }
 
-  const usersVersion = data.users
+  const allUsers = [...data.users, ...data.archivedUsers];
+  const usersVersion = allUsers
     .map((user) =>
       [
         user.userId,
@@ -22,7 +23,7 @@ export default async function CommunityUsersPage(
         user.phone,
         user.houseId,
         user.role,
-        user.isActive ? "active" : "inactive",
+        user.isArchived ? "archived" : user.isActive ? "active" : "inactive",
       ].join(":"),
     )
     .join("|");
@@ -33,8 +34,9 @@ export default async function CommunityUsersPage(
         key={`${data.community.id}:${usersVersion}`}
         community={data.community}
         houses={data.houses}
-        initialUsers={data.users}
+        initialUsers={allUsers}
         loadError={data.usersError}
+        archiveError={data.archiveError}
       />
     </div>
   );

@@ -462,7 +462,7 @@ async function loadUsersPreview(
       }),
       supabase
         .from("profiles")
-        .select("user_id,username,full_name,phone,synthetic_email,house_id")
+        .select("user_id,username,full_name,phone,synthetic_email,house_id,archived_at")
         .eq("community_id", communityId),
       supabase
         .from("community_members")
@@ -543,6 +543,9 @@ async function loadUsersPreview(
       .filter((item) => item.id);
 
     const existingUserIds = new Set(items.map((item) => item.id));
+    const archivedUserIds = new Set((Array.isArray(profilesData) ? profilesData : [])
+      .filter((profile) => Boolean(profile.archived_at))
+      .map((profile) => coerceString(profile.user_id)));
     const missingOperatorHouseIds = Array.from(
       new Set(
         (Array.isArray(operatorMembershipsData) ? operatorMembershipsData : [])
@@ -555,7 +558,7 @@ async function loadUsersPreview(
             const membershipRecord = membership as Record<string, unknown>;
             const operatorUserId = coerceString(membershipRecord.user_id);
 
-            if (!operatorUserId || existingUserIds.has(operatorUserId)) {
+            if (!operatorUserId || existingUserIds.has(operatorUserId) || archivedUserIds.has(operatorUserId)) {
               return "";
             }
 
@@ -603,7 +606,7 @@ async function loadUsersPreview(
         const membershipRecord = membership as Record<string, unknown>;
         const userId = coerceString(membershipRecord.user_id);
 
-        if (!userId || existingUserIds.has(userId)) {
+        if (!userId || existingUserIds.has(userId) || archivedUserIds.has(userId)) {
           return null;
         }
 

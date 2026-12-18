@@ -30,6 +30,7 @@ export type CommunityUserRecord = {
   houseId: string;
   houseLabel: string;
   isActive: boolean;
+  isArchived?: boolean;
   isPrimary: boolean;
   phone: string;
   role: string;
@@ -41,7 +42,9 @@ export type CommunityUsersPageData = {
   community: CommunityUsersPageCommunity | null;
   houses: CommunityUserHouse[];
   users: CommunityUserRecord[];
+  archivedUsers: CommunityUserRecord[];
   usersError: string | null;
+  archiveError: string | null;
 };
 
 function isSyntheticEmail(email: string) {
@@ -167,6 +170,7 @@ function mapUser(value: unknown): CommunityUserRecord | null {
 
 export async function getCommunityUsersPage(
   communityId: string,
+  includeArchived = false,
 ): Promise<CommunityUsersPageData> {
   await requireSuperadmin();
 
@@ -176,6 +180,7 @@ export async function getCommunityUsersPage(
     { data: communityData },
     { data: housesData, error: housesError },
     { data: usersData, error: usersError },
+    { data: archivedData, error: archiveError },
     { data: primaryAssignmentsData },
   ] = await Promise.all([
     supabase
@@ -192,6 +197,9 @@ export async function getCommunityUsersPage(
       p_community_id: communityId,
       p_include_inactive: true,
     }),
+    includeArchived
+      ? supabase.rpc("sa_list_archived_community_users_v1", { p_community_id: communityId })
+      : Promise.resolve({ data: [], error: null }),
     adminSupabase
       .from("house_residents")
       .select("house_id,user_id,is_primary")
@@ -234,10 +242,18 @@ export async function getCommunityUsersPage(
         }))
         .sort((a, b) => a.fullName.localeCompare(b.fullName));
 
+  const archivedUsers = archiveError || !Array.isArray(archivedData)
+    ? []
+    : archivedData.map(mapUser)
+        .filter((user): user is CommunityUserRecord => user !== null)
+        .map((user) => ({ ...user, isArchived: true, isActive: false }));
+
   return {
     community,
     houses,
     users,
+    archivedUsers,
     usersError: usersError?.message ?? null,
+    archiveError: archiveError?.message ?? null,
   };
 }

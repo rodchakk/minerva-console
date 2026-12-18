@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useDeferredValue, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Archive,
   Building2,
   Check,
   ChevronRight,
@@ -47,6 +48,7 @@ import {
   sendCommunityUserPasswordResetEmailAction,
   setCommunityUserPasswordAction,
   setCommunityUserRoleAction,
+  setCommunityUserArchivedAction,
   type CommunityUserRole,
 } from "@/features/entry/users/communityUserActions";
 import {
@@ -66,9 +68,9 @@ type RoleFilter =
   | "RESIDENT"
   | "GUARD"
   | "UNASSIGNED";
-type StatusFilter = "all" | "active" | "inactive";
+type StatusFilter = "all" | "active" | "inactive" | "archived";
 type ModalState = "create" | "manage" | null;
-type ManageMode = "view" | "edit" | "role" | "password" | "status" | "unit";
+type ManageMode = "view" | "edit" | "role" | "password" | "status" | "unit" | "archive";
 type PasswordResetMode = "quick" | "email";
 type EditableCommunityRole = "ADMIN" | "RESIDENT";
 
@@ -77,6 +79,7 @@ type CommunityUsersClientProps = {
   houses: CommunityUserHouse[];
   initialUsers: CommunityUserRecord[];
   loadError?: string | null;
+  archiveError?: string | null;
 };
 
 type UserDraft = {
@@ -222,7 +225,12 @@ function RoleBadge({ role }: { role: string }) {
   );
 }
 
-function StatusBadge({ isActive }: { isActive: boolean }) {
+function StatusBadge({ isActive, isArchived }: { isActive: boolean; isArchived?: boolean }) {
+  if (isArchived) return (
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-400/20 bg-slate-500/10 px-2 py-1 text-[11px] font-semibold text-slate-300">
+      <Archive className="size-3" aria-hidden />Archived
+    </span>
+  );
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold ${
@@ -250,6 +258,7 @@ export function CommunityUsersClient({
   houses,
   initialUsers,
   loadError,
+  archiveError,
 }: CommunityUsersClientProps) {
   const router = useRouter();
   const [users, setUsers] = useState(initialUsers);
@@ -282,7 +291,10 @@ export function CommunityUsersClient({
   const filterRef = useRef<HTMLDivElement>(null);
 
   const normalizedQuery = deferredQuery.trim().toLowerCase();
-  const filteredUsers = users.filter((user) => {
+  const operationalUsers = users.filter((user) => !user.isArchived);
+  const archivedUsers = users.filter((user) => user.isArchived);
+  const scopeUsers = statusFilter === "archived" ? archivedUsers : operationalUsers;
+  const filteredUsers = scopeUsers.filter((user) => {
     const matchesQuery =
       !normalizedQuery ||
       user.fullName.toLowerCase().includes(normalizedQuery) ||
@@ -293,7 +305,7 @@ export function CommunityUsersClient({
       user.role.toLowerCase().includes(normalizedQuery) ||
       getRoleLabel(user.role).toLowerCase().includes(normalizedQuery) ||
       getIdentityType(user).toLowerCase().includes(normalizedQuery) ||
-      (user.isActive ? "active enabled" : "inactive disabled blocked").includes(normalizedQuery);
+      (user.isArchived ? "archived" : user.isActive ? "active enabled" : "inactive disabled blocked").includes(normalizedQuery);
 
     if (!matchesQuery) return false;
     if (
@@ -317,11 +329,11 @@ export function CommunityUsersClient({
     ? users.find((user) => user.userId === selectedUserId) ?? null
     : null;
   const reviewedMove=useReviewedUnitChange({enabled:manageMode==="unit" && modal==="manage" && Boolean(moveTarget),communityId:community.id,userId:selectedUser?.userId??"",sourceHouseId:selectedUser?.houseId??"",targetHouseId:moveTarget});
-  const activeCount = users.filter((user) => user.isActive).length;
-  const inactiveCount = users.length - activeCount;
-  const residentCount = users.filter((user) => user.role === "RESIDENT").length;
-  const adminCount = users.filter((user) => user.role === "ADMIN").length;
-  const guardCount = users.filter((user) => user.role === "GUARD").length;
+  const activeCount = operationalUsers.filter((user) => user.isActive).length;
+  const inactiveCount = operationalUsers.length - activeCount;
+  const residentCount = operationalUsers.filter((user) => user.role === "RESIDENT").length;
+  const adminCount = operationalUsers.filter((user) => user.role === "ADMIN").length;
+  const guardCount = operationalUsers.filter((user) => user.role === "GUARD").length;
   const activeHouses = houses.filter((house) => house.isActive);
   const privilegedCount = adminCount + guardCount;
   const activeFilterCount =
@@ -651,6 +663,27 @@ export function CommunityUsersClient({
     });
   }
 
+  function submitArchiveChange() {
+    if (!selectedUser || selectedUser.isActive || selectedUser.role !== "GUARD") return;
+    setError(null);
+    const archived = !selectedUser.isArchived;
+    startTransition(async () => {
+      const result = await setCommunityUserArchivedAction({
+        communityId: community.id, userId: selectedUser.userId, archived,
+      });
+      if (!result.success) {
+        setError(result.error ?? "Could not change archive status.");
+        return;
+      }
+      syncUser({ ...selectedUser, isArchived: archived, isActive: false });
+      setModal(null);
+      setSelectedUserId(null);
+      setManageMode("view");
+      setMessage(archived ? "Account archived. History is preserved." : "Account restored as inactive.");
+      router.refresh();
+    });
+  }
+
   function submitPassword() {
     if (!selectedUser) return;
     setError(null);
@@ -764,6 +797,15 @@ export function CommunityUsersClient({
                 <Building2 className="size-4" aria-hidden />
                 Back to community
               </Link>
+              <Button variant="secondary" disabled={Boolean(archiveError)} onClick={() => {
+                setRoleFilter("all");
+                setStatusFilter(statusFilter === "archived" ? "all" : "archived");
+                setQuery("");
+                setVisibleCount(DEFAULT_VISIBLE_COUNT);
+              }}>
+                <Archive className="mr-2 size-4" aria-hidden />
+                {statusFilter === "archived" ? "Back to accounts" : `Archived (${archivedUsers.length})`}
+              </Button>
               <Button onClick={openCreate}>
                 <Plus className="mr-2 h-4 w-4" aria-hidden />
                 Create user
@@ -777,6 +819,12 @@ export function CommunityUsersClient({
             </div>
           ) : null}
 
+          {archiveError ? (
+            <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+              Archived accounts are temporarily unavailable.
+            </div>
+          ) : null}
+
           {message && !modal ? (
             <div className="rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-100">
               {message}
@@ -787,8 +835,8 @@ export function CommunityUsersClient({
             <MetricCard
               icon={<UsersRound className="size-4" />}
               label="Accounts"
-              value={users.length}
-              hint="All accounts linked to this community"
+              value={operationalUsers.length}
+              hint="Accounts excluding archives"
               active={roleFilter === "all" && statusFilter === "all"}
               onClick={() => {
                 setRoleFilter("all");
@@ -813,7 +861,7 @@ export function CommunityUsersClient({
               label="Residents"
               value={residentCount}
               hint="Resident account identities"
-              active={roleFilter === "RESIDENT"}
+              active={roleFilter === "RESIDENT" && statusFilter !== "archived"}
               onClick={() => {
                 setRoleFilter("RESIDENT");
                 setStatusFilter("all");
@@ -825,7 +873,7 @@ export function CommunityUsersClient({
               label="Operators"
               value={privilegedCount}
               hint={adminCount + " admins · " + guardCount + " guards"}
-              active={roleFilter === "OPERATOR"}
+              active={roleFilter === "OPERATOR" && statusFilter !== "archived"}
               onClick={() => {
                 setRoleFilter("OPERATOR");
                 setStatusFilter("all");
@@ -837,9 +885,9 @@ export function CommunityUsersClient({
           <section className="relative flex min-h-[560px] flex-col overflow-hidden rounded-[10px] border border-[#141119] bg-[#24202B] xl:h-[clamp(36rem,calc(100dvh-18rem),58rem)]">
             <div className="grid gap-3 border-b border-[#141119] px-4 py-3 lg:grid-cols-[auto_minmax(340px,1fr)_auto] lg:items-center">
               <div className="min-w-[220px]">
-                <h2 className="text-base font-semibold text-white">Accounts</h2>
+                <h2 className="text-base font-semibold text-white">{statusFilter === "archived" ? "Archived accounts" : "Accounts"}</h2>
                 <p className="mt-1 text-[10px] text-[#A9A3B2]">
-                  {filteredUsers.length} matching · {users.length} total
+                  {filteredUsers.length} matching · {scopeUsers.length} total
                 </p>
               </div>
 
@@ -903,12 +951,12 @@ export function CommunityUsersClient({
                         Role
                       </p>
                       {([
-                        ["all", "All roles", users.length],
-                        ["RESIDENT", "Residents", residentCount],
-                        ["OPERATOR", "Operators", privilegedCount],
-                        ["ADMIN", "Admins", adminCount],
-                        ["GUARD", "Guards", guardCount],
-                        ["UNASSIGNED", "Unassigned", users.filter((user) => user.role === "UNASSIGNED").length],
+                        ["all", "All roles", scopeUsers.length],
+                        ["RESIDENT", "Residents", scopeUsers.filter((user) => user.role === "RESIDENT").length],
+                        ["OPERATOR", "Operators", scopeUsers.filter((user) => user.role === "ADMIN" || user.role === "GUARD").length],
+                        ["ADMIN", "Admins", scopeUsers.filter((user) => user.role === "ADMIN").length],
+                        ["GUARD", "Guards", scopeUsers.filter((user) => user.role === "GUARD").length],
+                        ["UNASSIGNED", "Unassigned", scopeUsers.filter((user) => user.role === "UNASSIGNED").length],
                       ] as const).map(([value, label, count]) => (
                         <button
                           key={value}
@@ -933,15 +981,17 @@ export function CommunityUsersClient({
                         Access status
                       </p>
                       {([
-                        ["all", "Any status", users.length],
+                        ["all", "Operational accounts", operationalUsers.length],
                         ["active", "Active", activeCount],
                         ["inactive", "Inactive", inactiveCount],
+                        ["archived", "Archived", archivedUsers.length],
                       ] as const).map(([value, label, count]) => (
                         <button
                           key={value}
                           type="button"
                           onClick={() => {
                             setStatusFilter(value);
+                            if (value === "archived") setRoleFilter("all");
                             setVisibleCount(DEFAULT_VISIBLE_COUNT);
                           }}
                           className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs ${
@@ -1053,7 +1103,7 @@ export function CommunityUsersClient({
                             <td className="px-4 py-2.5 align-top text-[#D3CEDA]">
                               {user.phone || "Not provided"}
                             </td>
-                            <td className="px-4 py-2.5 align-top"><StatusBadge isActive={user.isActive} /></td>
+                            <td className="px-4 py-2.5 align-top"><StatusBadge isActive={user.isActive} isArchived={user.isArchived} /></td>
                             <td className="px-2 py-2.5 align-middle text-right">
                               <ChevronRight className={`ml-auto size-4 ${selected ? "text-[#D8D1FF]" : "text-[#8F879D]"}`} aria-hidden />
                             </td>
@@ -1123,7 +1173,7 @@ export function CommunityUsersClient({
                 {modal === "manage" && selectedUser ? (
                   <div className="mt-2 flex flex-wrap gap-2">
                     <RoleBadge role={selectedUser.role} />
-                    <StatusBadge isActive={selectedUser.isActive} />
+                    <StatusBadge isActive={selectedUser.isActive} isArchived={selectedUser.isArchived} />
                     {selectedUser.isPrimary ? (
                       <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[rgba(117,83,255,0.24)] bg-[rgba(117,83,255,0.07)] px-2 py-1 text-[11px] font-semibold text-[#D8D1FF]">
                         <Home className="size-3.5" aria-hidden />
@@ -1427,7 +1477,7 @@ export function CommunityUsersClient({
                             : []),
                           ["Unit", selectedUser.houseLabel],
                           ["Phone", selectedUser.phone || "Not provided"],
-                          ["Status", selectedUser.isActive ? "Active" : "Inactive"],
+                          ["Status", selectedUser.isArchived ? "Archived" : selectedUser.isActive ? "Active" : "Inactive"],
                         ].map(([label, value]) => (
                           <div
                             key={label}
@@ -1450,6 +1500,12 @@ export function CommunityUsersClient({
                         </p>
                       </div>
 
+                      {selectedUser.isArchived ? (
+                        <div className="mt-3 space-y-3">
+                          <p className="text-xs text-[#A9A3B2]">This archived account cannot sign in. Restore it as inactive before changing access.</p>
+                          <Button variant="secondary" onClick={() => { setError(null); setManageMode("archive"); }}>Restore account</Button>
+                        </div>
+                      ) : (
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         <button
                           type="button"
@@ -1537,7 +1593,15 @@ export function CommunityUsersClient({
                           </span>
                           <ChevronRight className="size-3.5 text-[#8F879D]" aria-hidden />
                         </button>
+                        {selectedUser.role === "GUARD" && !selectedUser.isActive ? (
+                          <button type="button" className={entryButtonClass("secondary", "w-full justify-between px-3.5")}
+                            onClick={() => { setError(null); setManageMode("archive"); }}>
+                            <span className="flex items-center gap-2"><Archive className="size-3.5" aria-hidden />Archive account</span>
+                            <ChevronRight className="size-3.5 text-[#8F879D]" aria-hidden />
+                          </button>
+                        ) : null}
                       </div>
+                      )}
                     </section>
 
                     <div className="rounded-lg border border-[rgba(117,83,255,0.20)] bg-[rgba(117,83,255,0.05)] px-3.5 py-3">
@@ -1552,11 +1616,11 @@ export function CommunityUsersClient({
                             : "This account has elevated community access based on its assigned role."}
                       </p>
                     </div>
-                    <ResponsibleUnitsForPerson
+                    {!selectedUser.isArchived ? <ResponsibleUnitsForPerson
                       key={`${community.id}:${selectedUser.userId}`}
                       communityId={community.id}
                       userId={selectedUser.userId}
-                    />
+                    /> : null}
                   </div>
                 ) : null}
 
@@ -1902,6 +1966,21 @@ export function CommunityUsersClient({
                         </div>
                       </div>
                     )}
+                  </div>
+                ) : null}
+
+                {manageMode === "archive" ? (
+                  <div className="space-y-4">
+                    <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4 text-sm">
+                      <p className="font-semibold text-white">{selectedUser.isArchived ? "Restore" : "Archive"} {selectedUser.fullName}?</p>
+                      <p className="mt-2 leading-6 text-[#D3CEDA]">{selectedUser.isArchived
+                        ? "This returns the account to the regular directory as inactive. It will not grant access."
+                        : "This hides the inactive guard from operational lists and counts. Identity and historical access records are preserved."}</p>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="secondary" disabled={isPending} onClick={() => setManageMode("view")}>Cancel</Button>
+                      <Button disabled={isPending} onClick={submitArchiveChange}>{isPending ? "Updating..." : selectedUser.isArchived ? "Restore as inactive" : "Archive account"}</Button>
+                    </div>
                   </div>
                 ) : null}
 
