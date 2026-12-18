@@ -2071,7 +2071,7 @@ export function ReviewWorkspace({
                       <MapPin className="size-3" aria-hidden /> Unit reference
                     </p>
                     <p className="mt-1 truncate text-sm font-medium text-white" title={selectedUnitReference ?? undefined}>
-                      {selectedUnitReference ?? "Reference missing"}
+                      {selectedUnitReference ?? "No reference"}
                     </p>
                   </div>
                 </div>

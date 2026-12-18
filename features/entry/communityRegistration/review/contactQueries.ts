@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireSuperadmin } from "@/features/auth/requireSuperadmin";
+import { withoutUnitReferenceIssue } from "@/features/entry/communityRegistration/review/residentContact";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { coerceString } from "@/lib/supabase/utils";
 
@@ -44,7 +45,7 @@ function normalizeEvent(value: unknown): CommunityRegistrationContactEvent | nul
     contactedAt,
     contactedByEmail: nullableString(row.contacted_by_email_snapshot),
     id,
-    issueSignature,
+    issueSignature: withoutUnitReferenceIssue(issueSignature),
     recipientName,
     recipientPhone,
     unitId,

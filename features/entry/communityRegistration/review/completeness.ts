@@ -1,8 +1,7 @@
 export type RegistrationMissingFieldCode =
   | "email"
   | "phone"
-  | "full_name"
-  | "unit_reference";
+  | "full_name";
 
 export type RegistrationMissingField = {
   code: RegistrationMissingFieldCode;
@@ -82,18 +81,12 @@ export function getResidentMissingFields(
   return fields;
 }
 
+// The unit reference is optional for every community, so it is never reported
+// as missing.
 export function getUnitMissingFields(
   unit: RegistrationCompletenessUnit,
 ): RegistrationMissingField[] {
   const fields: RegistrationMissingField[] = [];
-
-  if (!clean(unit.reference)) {
-    fields.push({
-      code: "unit_reference",
-      label: "Reference missing",
-      message: "Unit reference missing",
-    });
-  }
 
   for (const resident of unit.residents) {
     fields.push(...getResidentMissingFields(resident));

@@ -345,7 +345,7 @@ test("Resident Registration builds WhatsApp follow-up from resident-actionable d
 
   assert.match(contactSource, /function buildResidentContactIssues/);
   assert.match(contactSource, /function buildResidentContactMessage/);
-  assert.match(contactSource, /Referencia o ubicación de la vivienda/);
+  assert.doesNotMatch(contactSource, /Referencia o ubicación de la vivienda/);
   assert.match(contactSource, /correo electrónico válido/);
   assert.match(contactSource, /número de teléfono/);
   assert.match(contactSource, /Confirmar correo electrónico de/);

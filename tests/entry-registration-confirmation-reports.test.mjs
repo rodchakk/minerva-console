@@ -25,7 +25,7 @@ test("confirmation reports share one completeness helper for screen and report d
   assert.match(completeness, /"email"/);
   assert.match(completeness, /"phone"/);
   assert.match(completeness, /"full_name"/);
-  assert.match(completeness, /"unit_reference"/);
+  assert.doesNotMatch(completeness, /"unit_reference"/);
   assert.match(queries, /getUnitMissingFields/);
   assert.match(workspace, /getResidentCompletenessStatus/);
   assert.match(workspace, /getUnitMissingFields/);
@@ -93,7 +93,8 @@ test("preview is deterministic DOM output with PNG and PDF export", () => {
   assert.match(drawer, /icon=\{House\}/);
   assert.match(drawer, /icon=\{Users\}/);
   assert.match(drawer, /icon=\{ClipboardList\}/);
-  assert.match(drawer, /Referencia pendiente/);
+  assert.match(drawer, /Sin referencia/);
+  assert.doesNotMatch(drawer, /Referencia pendiente|Falta referencia/);
   assert.match(drawer, /Titular/);
   assert.match(drawer, /Resumen de datos pendientes/);
   assert.match(drawer, /Todos los datos requeridos están completos/);
