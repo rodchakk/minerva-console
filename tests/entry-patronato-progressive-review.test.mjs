@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { stripTypeScriptTypes } from "node:module";
 
 const root = process.cwd();
 
@@ -67,7 +68,7 @@ test("Console can generate a secure Patronato link and batch hand off approved u
     "features/entry/communityRegistration/review/bulkActions.ts",
   );
 
-  assert.match(admin, /create_community_registration_patronato_access_v1/);
+  assert.match(admin, /create_community_registration_patronato_access_v2/);
   assert.match(admin, /PATRONATO_LINK_DAYS = 30/);
   assert.match(bulk, /mark_community_registration_units_reviewed_v2/);
   assert.match(bulk, /convert_community_registration_units_to_activation_v2/);
@@ -157,4 +158,71 @@ test("duplicate candidates are fail-closed across single and bulk workflow actio
     bulk,
     /Resolve possible duplicates before moving the selected households to Activation Queue\./,
   );
+});
+
+async function loadServerOnlyCrypto(path) {
+  const js = stripTypeScriptTypes(read(path).replace('import "server-only";', ""));
+  return import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
+}
+
+test("Patronato link encryption round-trips, rejects tampering and is domain-separated", async () => {
+  const previousKey = process.env.ENTRY_CR_CAMPAIGN_LINK_ENCRYPTION_KEY;
+  process.env.ENTRY_CR_CAMPAIGN_LINK_ENCRYPTION_KEY = "01".repeat(32);
+  try {
+    const crypto = await loadServerOnlyCrypto("features/entry/communityRegistration/admin/campaignLinkEncryption.ts");
+    const tokens = await loadServerOnlyCrypto("features/entry/communityRegistration/patronato/token.ts");
+    const token = tokens.createPatronatoReviewToken();
+    const ciphertext = crypto.encryptPatronatoReviewToken(token);
+    const residentCipher = crypto.encryptCampaignRegistrationToken(token);
+    assert.match(ciphertext, /^v1:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22}:[A-Za-z0-9_-]{58}$/);
+    assert.equal(crypto.decryptPatronatoReviewToken(ciphertext), token);
+    assert.equal(crypto.decryptCampaignRegistrationToken(residentCipher), token);
+    assert.notEqual(crypto.encryptPatronatoReviewToken(token), ciphertext);
+    assert.throws(() => crypto.decryptPatronatoReviewToken(residentCipher));
+    assert.throws(() => crypto.decryptCampaignRegistrationToken(ciphertext));
+    const parts = ciphertext.split(":");
+    parts[3] = (parts[3][0] === "a" ? "b" : "a") + parts[3].slice(1);
+    assert.throws(() => crypto.decryptPatronatoReviewToken(parts.join(":")));
+    const base = "https://console.example.test";
+    assert.equal(tokens.parsePatronatoReviewUrl(base + "/entry/patronato/" + token, base), token);
+    assert.equal(tokens.parsePatronatoReviewUrl("https://evil.example.test/entry/patronato/" + token, base), null);
+    assert.equal(tokens.parsePatronatoReviewUrl(base + "/entry/register/" + token, base), null);
+    assert.equal(tokens.parsePatronatoReviewUrl(base + "/entry/patronato/" + token + "?x=1", base), null);
+    assert.equal(tokens.parsePatronatoReviewUrl(base + "/entry/patronato/" + token + "/extra", base), null);
+  } finally {
+    if (previousKey === undefined) delete process.env.ENTRY_CR_CAMPAIGN_LINK_ENCRYPTION_KEY;
+    else process.env.ENTRY_CR_CAMPAIGN_LINK_ENCRYPTION_KEY = previousKey;
+  }
+});
+
+test("copy and open recover read-only; legacy URL adoption does not rotate access", () => {
+  const actions = read("features/entry/communityRegistration/patronato/adminActions.ts");
+  const ui = read("features/entry/communityRegistration/patronato/PatronatoReviewControls.tsx");
+  const page = read("app/(console)/products/entry/communities/[communityId]/registration/page.tsx");
+  const recover = actions.slice(actions.indexOf("export async function recoverPatronatoReviewLink"), actions.indexOf("export async function saveExistingPatronatoReviewLink"));
+  assert.match(recover, /requireSuperadmin/);
+  assert.match(recover, /decryptPatronatoReviewToken/);
+  assert.match(recover, /timingSafeHashEqual/);
+  assert.doesNotMatch(recover, /\.update\(|\.insert\(|\.rpc\(/);
+  const save = actions.slice(actions.indexOf("export async function saveExistingPatronatoReviewLink"));
+  assert.match(save, /parsePatronatoReviewUrl/);
+  assert.match(save, /timingSafeHashEqual/);
+  assert.match(save, /\.eq\("status", "active"\)/);
+  assert.match(save, /\.gt\("expires_at"/);
+  assert.doesNotMatch(save, /create_community_registration_patronato_access_v2|revoked_at:/);
+  assert.match(ui, /retrieve\("copy"\)/);
+  assert.match(ui, /retrieve\("open"\)/);
+  assert.match(ui, /Confirm replacement/);
+  assert.match(page, /getPatronatoReviewLinkState/);
+  assert.match(page, /linkState=\{patronatoLinkState\}/);
+});
+
+test("recoverable Patronato persistence is atomic and scoped to service role", () => {
+  const migration = read("supabase/migrations/20261219173309_entry_recoverable_patronato_review_links.sql");
+  assert.match(migration, /token_type='patronato_review'/);
+  assert.match(migration, /v_active_token_id is distinct from p_expected_active_token_id/);
+  assert.match(migration, /encrypted_patronato_token_payload/);
+  assert.match(migration, /not public\.is_superadmin\(p_actor_user_id\)/);
+  assert.match(migration, /revoke all on function.*from public, anon, authenticated, service_role/);
+  assert.match(migration, /grant execute on function.*to service_role/);
 });

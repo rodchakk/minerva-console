@@ -10,6 +10,7 @@ import {
 const KEY_ENV_NAME = "ENTRY_CR_CAMPAIGN_LINK_ENCRYPTION_KEY";
 const PAYLOAD_VERSION = "v1";
 const AAD = Buffer.from("entry-cr-campaign-link:v1", "utf8");
+const PATRONATO_AAD = Buffer.from("entry-cr-patronato-link:v1", "utf8");
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
@@ -60,13 +61,13 @@ function decodePayloadPart(value: string) {
   return decodeBase64Url(value);
 }
 
-export function encryptCampaignRegistrationToken(plaintextToken: string) {
+function encryptToken(plaintextToken: string, aad: Buffer) {
   const key = getCampaignLinkEncryptionKey();
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv("aes-256-gcm", key, iv, {
     authTagLength: TAG_BYTES,
   });
-  cipher.setAAD(AAD);
+  cipher.setAAD(aad);
 
   const ciphertext = Buffer.concat([
     cipher.update(plaintextToken, "utf8"),
@@ -82,7 +83,7 @@ export function encryptCampaignRegistrationToken(plaintextToken: string) {
   ].join(":");
 }
 
-export function decryptCampaignRegistrationToken(encryptedPayload: string) {
+function decryptToken(encryptedPayload: string, aad: Buffer) {
   const [version, ivPart, tagPart, ciphertextPart, extra] =
     encryptedPayload.trim().split(":");
 
@@ -107,13 +108,29 @@ export function decryptCampaignRegistrationToken(encryptedPayload: string) {
   const decipher = createDecipheriv("aes-256-gcm", getCampaignLinkEncryptionKey(), iv, {
     authTagLength: TAG_BYTES,
   });
-  decipher.setAAD(AAD);
+  decipher.setAAD(aad);
   decipher.setAuthTag(tag);
 
   return Buffer.concat([
     decipher.update(ciphertext),
     decipher.final(),
   ]).toString("utf8");
+}
+
+export function encryptCampaignRegistrationToken(plaintextToken: string) {
+  return encryptToken(plaintextToken, AAD);
+}
+
+export function decryptCampaignRegistrationToken(encryptedPayload: string) {
+  return decryptToken(encryptedPayload, AAD);
+}
+
+export function encryptPatronatoReviewToken(plaintextToken: string) {
+  return encryptToken(plaintextToken, PATRONATO_AAD);
+}
+
+export function decryptPatronatoReviewToken(encryptedPayload: string) {
+  return decryptToken(encryptedPayload, PATRONATO_AAD);
 }
 
 export function timingSafeHashEqual(left: string, right: string) {

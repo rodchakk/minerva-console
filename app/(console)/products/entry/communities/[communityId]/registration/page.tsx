@@ -4,6 +4,7 @@ import { Rubik } from "next/font/google";
 import { notFound } from "next/navigation";
 import { getCommunityWithProgress } from "@/features/entry/communities/queries";
 import { PatronatoReviewControls } from "@/features/entry/communityRegistration/patronato/PatronatoReviewControls";
+import { getPatronatoReviewLinkState } from "@/features/entry/communityRegistration/patronato/adminActions";
 import { ReviewWorkspace } from "@/features/entry/communityRegistration/review/ReviewWorkspace";
 import { getCommunityRegistrationContactHistory, getCommunityRegistrationLatestContactStatuses } from "@/features/entry/communityRegistration/review/contactQueries";
 import { getCommunityRegistrationDuplicateReviewData } from "@/features/entry/communityRegistration/review/duplicateQueries";
@@ -96,7 +97,7 @@ export default async function RegistrationReviewPage(
     );
   }
 
-  const [duplicateData, contactStatuses] = await Promise.all([
+  const [duplicateData, contactStatuses, patronatoLinkState] = await Promise.all([
     getCommunityRegistrationDuplicateReviewData(
       overview.campaign.id,
       community.id,
@@ -105,6 +106,7 @@ export default async function RegistrationReviewPage(
       overview.campaign.id,
       community.id,
     ),
+    getPatronatoReviewLinkState({ campaignId: overview.campaign.id, communityId: community.id }),
   ]);
   const unitSummaryById = new Map(overview.units.map((unit) => [unit.id, unit]));
 
@@ -174,6 +176,7 @@ export default async function RegistrationReviewPage(
         </header>
 
         <PatronatoReviewControls
+          linkState={patronatoLinkState}
           campaignId={overview.campaign.id}
           campaignStatus={overview.campaign.status}
           communityId={community.id}
